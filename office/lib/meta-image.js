@@ -50,13 +50,8 @@ function requestBody(prompt, refs = []) {
 
 const apiKey = () => (process.env.MODEL_API_KEY || "").trim();
 
-// 최근 Meta 호출 기록 (서버 메모리, 최근 10건). 키는 적지 않는다.
-// 대표님 화면과 클로드 '진행 보기'에서 그대로 보여 준다.
-const recent = [];
-function remember(method, path, status, body) {
-  recent.unshift({ at: new Date().toISOString(), request: `${method} ${BASE_URL}${path}`, status, body: String(body || "").slice(0, 600) });
-  recent.length = Math.min(recent.length, 10);
-}
+const log = require("./call-log");
+const remember = (method, path, status, body) => log.remember(`${method} ${BASE_URL}${path}`, status, body);
 
 /** 한 번 보내서 PNG 한 장. 던지지 않고 이유를 돌려준다. 다시 하기는 줄(queue.js)이 맡는다. */
 async function generateImagePng(prompt, refs = []) {
@@ -118,4 +113,4 @@ async function imageServiceOpen() {
   }
 }
 
-module.exports = { generateImagePng, imageServiceOpen, IMAGE_MODEL, hasKey: () => !!apiKey(), recentCalls: () => recent.slice() };
+module.exports = { generateImagePng, imageServiceOpen, IMAGE_MODEL, hasKey: () => !!apiKey() };

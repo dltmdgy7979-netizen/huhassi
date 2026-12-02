@@ -11,10 +11,20 @@ const PNG = Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000
 let metaCalls = 0;
 let lastBody = null;
 let modelsEmpty = false;
+let geminiCalls = 0;
+let geminiKeyHeader = null;
+let lastGemini = null;
 const fake = http.createServer((req, res) => {
   let b = "";
   req.on("data", (c) => (b += c));
   req.on("end", () => {
+    if (req.url.includes(":generateContent")) {
+      geminiCalls++;
+      geminiKeyHeader = req.headers["x-goog-api-key"];
+      lastGemini = JSON.parse(b);
+      res.end(JSON.stringify({ candidates: [{ content: { parts: [{ inlineData: { mimeType: "image/png", data: PNG.toString("base64") } }] } }] }));
+      return;
+    }
     if (req.url === "/models") {
       res.end(JSON.stringify({ data: modelsEmpty ? [] : [{ id: "muse-image-1.0" }] }));
       return;
@@ -36,8 +46,9 @@ async function main() {
   const env = {
     ...process.env, NODE_ENV: "test", PORT: String(PORT), DATA_DIR: dataDir,
     META_BASE_URL: `http://127.0.0.1:${fake.address().port}`, MODEL_API_KEY: "fake",
+    GEMINI_BASE_URL: `http://127.0.0.1:${fake.address().port}`, GEMINI_API_KEY: "gfake", COST_GEMINI_KRW: "10",
     OFFICE_PASSWORD: "correct horse battery", AGENT_API_SECRET: AGENT,
-    DAILY_CAP_KRW: "30", COST_PER_IMAGE_KRW: "15",
+    DAILY_CAP_KRW: "40", COST_PER_IMAGE_KRW: "15",
   };
   const srv = spawn(process.execPath, [path.join(__dirname, "..", "server.js")], { env, stdio: ["ignore", "inherit", "inherit"] });
   try {
@@ -94,16 +105,32 @@ async function main() {
     r = await fetch(`${BASE}/agent/jobs`, { method: "POST", headers: H, body: JSON.stringify({ prompt, refs: ["nobody"] }) });
     assert.equal(r.status, 400);
 
-    // 6. 장부: 상한 30원, 한 장 15원 → 두 장째에서 상한
+    // 5-2. Gemini 엔진: 키는 머리글로, 16:9, 사람 없는 장면 문구
+    r = await fetch(`${BASE}/agent/jobs`, { method: "POST", headers: H, body: JSON.stringify({ title: "풍경", prompt: prompt + " Empty office, no people.", engine: "gemini" }) });
+    assert.equal(r.status, 202);
+    const gid = (await r.json()).job.id;
+    for (let i = 0; i < 40; i++) {
+      got = (await (await fetch(`${BASE}/agent/jobs/${gid}`, { headers: H })).json()).job;
+      if (got.status === "candidate") break;
+      await sleep(250);
+    }
+    assert.equal(got.status, "candidate"); assert.equal(got.engine, "gemini");
+    assert.equal(geminiKeyHeader, "gfake");
+    assert.equal(lastGemini.generationConfig.imageConfig.aspectRatio, "16:9");
+    assert.deepEqual(lastGemini.generationConfig.responseModalities, ["IMAGE"]);
+    r = await fetch(`${BASE}/agent/jobs`, { method: "POST", headers: H, body: JSON.stringify({ prompt, engine: "dalle" }) });
+    assert.equal(r.status, 400);
+
+    // 6. 장부: 상한 40원, Meta 15 + Gemini 10 + Meta 15 = 40 → 상한
     r = await fetch(`${BASE}/api/jobs`, { method: "POST", headers: { cookie, "content-type": "application/json" }, body: JSON.stringify({ prompt }) });
     assert.equal(r.status, 202);
     for (let i = 0; i < 40; i++) {
       const s = await (await fetch(`${BASE}/api/status`, { headers: { cookie } })).json();
-      if (s.budget.images === 2) break;
+      if (s.budget.images === 3) break;
       await sleep(250);
     }
     const s = await (await fetch(`${BASE}/api/status`, { headers: { cookie } })).json();
-    assert.equal(s.budget.spentKrw, 30); assert.equal(s.budget.blocked, true);
+    assert.equal(s.budget.spentKrw, 40); assert.equal(s.budget.blocked, true);
     r = await fetch(`${BASE}/agent/jobs`, { method: "POST", headers: H, body: JSON.stringify({ prompt }) });
     assert.equal(r.status, 429);
     assert.equal(metaCalls, 2);
@@ -118,7 +145,7 @@ async function main() {
     r = await fetch(`${BASE}/assets/office.js`); assert.equal(r.status, 200);
     r = await fetch(`${BASE}/assets/..%2f..%2fserver.js`, { redirect: "manual" }); assert.equal(r.status, 404);
 
-    console.log("\n시험 통과 ✓  (Meta 가짜 호출 %d번)", metaCalls);
+    console.log("\n시험 통과 ✓  (Meta 가짜 호출 %d번, Gemini %d번)", metaCalls, geminiCalls);
   } finally {
     srv.kill();
     fake.close();

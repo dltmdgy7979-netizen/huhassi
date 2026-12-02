@@ -30,7 +30,7 @@
       $("money-bar").classList.toggle("full", b.blocked);
       $("money-note").textContent = b.blocked
         ? "오늘 상한에 닿아서 새 그림은 서울 0시 이후에 만들어요."
-        : "그림 한 장에 약 " + b.costPerImageKrw + "원 · 오늘 " + b.images + "장 · 남은 돈 " + b.leftKrw.toLocaleString() + "원";
+        : "한 장 Meta 약 " + b.costPerImageKrw + "원 · Gemini 약 " + b.costGeminiKrw + "원 · 오늘 " + b.images + "장 · 남은 돈 " + b.leftKrw.toLocaleString() + "원";
       var q = s.queue;
       var log = $("meta-log");
       log.textContent = "";
@@ -62,7 +62,7 @@
         p.appendChild(el("span", { class: "tag " + j.status }, STATUS[j.status] || j.status));
         p.appendChild(document.createTextNode(j.note || ""));
         li.appendChild(p);
-        li.appendChild(el("p", { class: "muted" }, time(j.createdAt) + " · " + (j.by === "agent" ? "클로드" : "대표님") + " 주문 · 시도 " + j.attempts + "번" + (j.refs.length ? " · 얼굴 " + j.refs.join(", ") : "")));
+        li.appendChild(el("p", { class: "muted" }, time(j.createdAt) + " · " + (j.by === "agent" ? "클로드" : "대표님") + " 주문 · " + (j.engine === "gemini" ? "Gemini" : "Meta") + " · 시도 " + j.attempts + "번" + (j.refs.length ? " · 얼굴 " + j.refs.join(", ") : "")));
         if (j.status === "waiting") {
           var cancel = el("button", { type: "button", class: "btn ghost small-btn" }, "취소");
           cancel.addEventListener("click", function () {
@@ -106,7 +106,7 @@
     api("/api/jobs", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ title: $("o-title").value, prompt: $("o-prompt").value, refs: refs, style: $("o-raw").checked ? "none" : "photo" }),
+      body: JSON.stringify({ title: $("o-title").value, prompt: $("o-prompt").value, refs: refs, style: $("o-raw").checked ? "none" : "photo", engine: $("o-engine").value }),
     }).then(function () { $("o-prompt").value = ""; $("o-title").value = ""; return refresh(); })
       .catch(function (err) { showErr("o-err", err.message); })
       .finally(function () { btn.disabled = false; });

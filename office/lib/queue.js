@@ -14,6 +14,8 @@
 const store = require("./store");
 const budget = require("./budget");
 const meta = require("./meta-image");
+const gemini = require("./gemini-image");
+const callLog = require("./call-log");
 const { composePrompt } = require("./photo-prompt");
 
 const TICK_MS = 20_000;
@@ -33,7 +35,7 @@ let lastTick = { at: null, note: "아직 안 돎" };
 
 const later = (min) => new Date(Date.now() + min * 60_000).toISOString();
 
-function createJob({ title, prompt, style, refs, by }) {
+function createJob({ title, prompt, style, refs, by, engine }) {
   const job = {
     id: store.newJobId(),
     title: String(title || "").slice(0, 80) || "이름 없는 주문",
@@ -41,6 +43,8 @@ function createJob({ title, prompt, style, refs, by }) {
     style: style === "none" ? "none" : "photo",
     refs: Array.isArray(refs) ? refs.map(String).slice(0, 10) : [],
     by: by === "agent" ? "agent" : "owner",
+    engine: engine === "gemini" ? "gemini" : "meta",
+    aspectRatio: "16:9",
     status: "waiting",
     attempts: 0,
     lastError: null,
@@ -75,9 +79,9 @@ function nextDue() {
     .sort((a, b) => (a.createdAt < b.createdAt ? -1 : 1))[0];
 }
 
-function pushBackAll(min, note) {
+function pushBackAll(min, note, onlyEngine) {
   for (const j of store.listJobs()) {
-    if (j.status === "waiting") {
+    if (j.status === "waiting" && (!onlyEngine || (j.engine || "meta") === onlyEngine)) {
       j.nextTryAt = later(min);
       j.note = note;
       store.saveJob(j);
@@ -89,7 +93,8 @@ async function runOne() {
   const job = nextDue();
   if (!job) return { kind: "idle" };
 
-  if (!budget.canSpend()) {
+  const engine = job.engine === "gemini" ? "gemini" : "meta";
+  if (!budget.canSpend(engine)) {
     pushBackAll(BUDGET_WAIT_MIN, `오늘 상한(${budget.status().capKrw.toLocaleString()}원)에 닿아서 기다려요. 서울 0시가 지나면 다시 해요.`);
     return { kind: "budget" };
   }
@@ -105,11 +110,12 @@ async function runOne() {
   }
 
   let probing = false;
-  if (Date.now() >= trustUntil) {
+  // 닫힌 시간대 확인은 Meta 에만 해당한다.
+  if (engine === "meta" && Date.now() >= trustUntil) {
     const open = await meta.imageServiceOpen();
     if (!open.open) {
       if (Date.now() - probedAt < PROBE_EVERY_MIN * 60_000) {
-        pushBackAll(CLOSED_WAIT_MIN, `Meta 가 닫힌 시간대 같아요 (${open.note}). 10분 뒤 다시 볼게요.`);
+        pushBackAll(CLOSED_WAIT_MIN, `Meta 가 닫힌 시간대 같아요 (${open.note}). 10분 뒤 다시 볼게요.`, "meta");
         return { kind: "closed", note: open.note };
       }
       probedAt = Date.now();
@@ -123,13 +129,16 @@ async function runOne() {
   job.finalPrompt = composePrompt(job.prompt, { style: job.style, refNames: refs.map((r) => r.name) });
   store.saveJob(job);
 
-  const result = await meta.generateImagePng(job.finalPrompt, refs);
+  const result =
+    engine === "gemini"
+      ? await gemini.generateImage(job.finalPrompt, refs, { aspectRatio: job.aspectRatio || "16:9" })
+      : await meta.generateImagePng(job.finalPrompt, refs);
   if (result.sent) budget.recordSend();
   job.durationMs = result.durationMs;
   job.startedAt = null;
 
   if (result.ok) {
-    budget.recordImage();
+    budget.recordImage(engine);
     job.status = "candidate";
     job.attempts += 1;
     job.result = store.saveCandidate(job.id, result.png);
@@ -146,7 +155,7 @@ async function runOne() {
     job.status = "waiting";
     job.lastError = result.reason;
     store.saveJob(job);
-    pushBackAll(CLOSED_WAIT_MIN, `확인삼아 보냈지만 역시 안 됐어요 (${result.reason}). 10분 뒤 다시.`);
+    pushBackAll(CLOSED_WAIT_MIN, `확인삼아 보냈지만 역시 안 됐어요 (${result.reason}). 10분 뒤 다시.`, "meta");
     return { kind: "closed", note: result.reason };
   }
 
@@ -213,7 +222,9 @@ function summary() {
     working,
     lastTick,
     metaKey: meta.hasKey(),
-    metaCalls: meta.recentCalls(),
+    geminiKey: gemini.hasKey(),
+    geminiModel: gemini.model(),
+    metaCalls: callLog.recentCalls(),
   };
 }
 

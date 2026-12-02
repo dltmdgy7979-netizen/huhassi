@@ -87,6 +87,7 @@ function publicJob(job, base) {
     refs: job.refs,
     style: job.style,
     by: job.by,
+    engine: job.engine || "meta",
     createdAt: job.createdAt,
     nextTryAt: job.status === "waiting" ? job.nextTryAt : null,
     finishedAt: job.finishedAt,
@@ -106,7 +107,9 @@ function validateOrder(body) {
   const known = new Set(store.listRefs().map((r) => r.name));
   const missing = refs.filter((r) => !known.has(r));
   if (missing.length) return `없는 기준 얼굴이에요: ${missing.join(", ")}`;
-  if (budget.status().blocked) return `오늘 상한(${config.dailyCapKrw.toLocaleString()}원)에 닿았어요. 내일 다시 주문해 주세요.`;
+  if (body.engine !== undefined && !["meta", "gemini"].includes(body.engine)) return "engine 은 meta 나 gemini 예요.";
+  if (body.engine === "gemini" && !require("./lib/gemini-image").hasKey()) return "서버에 GEMINI_API_KEY 가 없어요.";
+  if (!budget.canSpend(body.engine === "gemini" ? "gemini" : "meta")) return `오늘 상한(${config.dailyCapKrw.toLocaleString()}원)에 닿았어요. 내일 다시 주문해 주세요.`;
   const waiting = store.listJobs().filter((j) => j.status === "waiting" || j.status === "running").length;
   if (waiting >= MAX_WAITING) return `줄이 가득 찼어요 (${MAX_WAITING}건). 먼저 것이 끝나면 주문해 주세요.`;
   return null;
@@ -115,7 +118,7 @@ function validateOrder(body) {
 function order(res, body, by, base) {
   const problem = validateOrder(body);
   if (problem) return json(res, problem.includes("상한") ? 429 : 400, { error: problem });
-  const job = queue.createJob({ title: body.title, prompt: body.prompt.trim(), style: body.style, refs: body.refs, by });
+  const job = queue.createJob({ title: body.title, prompt: body.prompt.trim(), style: body.style, refs: body.refs, by, engine: body.engine });
   setImmediate(() => void queue.tick());
   return json(res, 202, { job: publicJob(job, base), budget: budget.status() });
 }
@@ -169,7 +172,7 @@ async function handle(req, res) {
     mm = p.match(/^\/agent\/jobs\/([a-z0-9-]+)\/image$/);
     if (mm && m === "GET") {
       const file = store.candidatePath(store.getJob(mm[1]));
-      return file ? sendFile(res, file, "image/png") : json(res, 404, { error: "아직 그림이 없어요." });
+      return file ? sendFile(res, file, file.endsWith(".jpg") ? "image/jpeg" : "image/png") : json(res, 404, { error: "아직 그림이 없어요." });
     }
     return json(res, 404, { error: "이 문으로는 그건 못 해요." });
   }
@@ -191,7 +194,7 @@ async function handle(req, res) {
   let mm = p.match(/^\/api\/jobs\/([a-z0-9-]+)\/image$/);
   if (mm && m === "GET") {
     const file = store.candidatePath(store.getJob(mm[1]));
-    return file ? sendFile(res, file, "image/png") : send(res, 404, "없어요");
+    return file ? sendFile(res, file, file.endsWith(".jpg") ? "image/jpeg" : "image/png") : send(res, 404, "없어요");
   }
   mm = p.match(/^\/api\/jobs\/([a-z0-9-]+)$/);
   if (mm && m === "DELETE") {

@@ -13,6 +13,9 @@ Railway 서비스 **huhassi-office** 가 이 폴더만 배포한다 (Root Direct
 | `MODEL_API_KEY` | 대표님 (북사이트와 같은 키) | 일꾼이 그림을 못 만듦 |
 | `AGENT_API_SECRET` | 클로드 (24자 이상) | 클로드 문이 닫힘 |
 | `SESSION_SECRET` | 클로드 | 비밀번호만으로 쿠키 서명 (동작은 함) |
+| `GEMINI_API_KEY` | 대표님 | Gemini 주문을 안 받음 |
+| `GEMINI_IMAGE_MODEL` | 선택, 기본 `gemini-2.5-flash-image` | |
+| `COST_GEMINI_KRW` | 선택, 기본 60 (pro 모델이면 200) | |
 | `DAILY_CAP_KRW` | 선택, 기본 3000 | |
 | `COST_PER_IMAGE_KRW` | 선택, 기본 15 | |
 
@@ -24,7 +27,7 @@ Railway 서비스 **huhassi-office** 가 이 폴더만 배포한다 (Root Direct
 
 | 하는 일 | 요청 |
 |---|---|
-| 그림 주문 | `POST /agent/jobs` `{"title": "...", "prompt": "장면 설명(영어)", "refs": ["secretary"], "style": "photo"}` |
+| 그림 주문 | `POST /agent/jobs` `{"title": "...", "prompt": "장면 설명(영어)", "refs": ["secretary"], "style": "photo", "engine": "meta"}` — `engine` 은 `meta`(기본) 또는 `gemini` |
 | 진행 보기 | `GET /agent/jobs` (장부·줄 요약 포함), `GET /agent/jobs/<id>` |
 | 주문 취소 | `DELETE /agent/jobs/<id>` — 클로드가 넣은 주문이 아직 기다리는 중일 때만 |
 | 결과 받기 | `GET /agent/jobs/<id>/image` (PNG) |
@@ -42,6 +45,8 @@ lib/auth.js          로그인 쿠키, 틀린 비밀번호 막기, 클로드 문
 lib/budget.js        경리 — 하루 상한, 장부
 lib/queue.js         그림 공장 — 주문 줄과 일꾼 (닫힌 시간대·다시 하기)
 lib/meta-image.js    Meta 부르는 곳 한 군데 (/v1/responses, enable_shell true)
+lib/gemini-image.js  Gemini 부르는 곳 한 군데 (보조 엔진, 16:9)
+lib/call-log.js      엔진 최근 응답 10건 (화면 맨 아래)
 lib/photo-prompt.js  실사 기본 문구
 lib/store.js         /data 볼륨 위 파일 저장 (주문·후보 그림·기준 얼굴·장부)
 public/              로그인 쪽, 그림 공장 화면

@@ -64,10 +64,11 @@ const getJob = (id) => (ID_RE.test(String(id)) ? jobs.get(id) || null : null);
 const listJobs = () => [...jobs.values()].sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
 
 // ---------- 후보 그림 ----------
-function saveCandidate(id, png) {
-  const file = path.join(dirs.candidates, `${id}.png`);
-  writeAtomic(file, png);
-  return `${id}.png`;
+function saveCandidate(id, bytes) {
+  // 엔진에 따라 PNG 가 아니라 JPG 가 올 수도 있어서 실제 내용으로 확장자를 정한다.
+  const ext = sniffType(bytes) === "image/jpeg" ? "jpg" : "png";
+  writeAtomic(path.join(dirs.candidates, `${id}.${ext}`), bytes);
+  return `${id}.${ext}`;
 }
 function candidatePath(job) {
   if (!job || !job.result) return null;

@@ -32,6 +32,8 @@
         <label for="o-prompt">장면 설명 (영어 권장)</label>
         <textarea id="o-prompt" rows="7" required minlength="20" placeholder="Photorealistic interior photo of ..."></textarea>
         <fieldset id="o-refs"><legend>기준 얼굴 붙이기</legend><p class="muted small">아직 없어요.</p></fieldset>
+        <label for="o-engine">엔진</label>
+        <select id="o-engine"><option value="meta">Meta (한 장 약 15원)</option><option value="gemini">Gemini (한 장 약 60원)</option></select>
         <label class="check"><input type="checkbox" id="o-raw"> 실사 기본 문구 붙이지 않기 (시험용)</label>
         <p class="error" id="o-err" hidden></p>
         <button class="btn primary" type="submit">줄에 세우기</button>
@@ -58,7 +60,7 @@
     </section>
 
     <section class="card wide" aria-labelledby="meta-h">
-      <h2 id="meta-h">Meta 최근 응답 <span class="muted small">(최근 10건, 서버가 다시 뜨면 비워짐)</span></h2>
+      <h2 id="meta-h">그림 엔진 최근 응답 <span class="muted small">(최근 10건, 서버가 다시 뜨면 비워짐)</span></h2>
       <ol class="meta-log" id="meta-log"></ol>
     </section>
   </main>

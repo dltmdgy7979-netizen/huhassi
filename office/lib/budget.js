@@ -7,7 +7,10 @@
 //   맞춰 볼 때 쓴다.
 // ★ 하루는 서울 시각 기준 0시에 바뀐다.
 
-const { dailyCapKrw, costPerImageKrw, timeZone } = require("./config");
+const { dailyCapKrw, costPerImageKrw, costGeminiKrw, timeZone } = require("./config");
+
+/** 엔진별 한 장 값 */
+const costOf = (engine) => (engine === "gemini" ? costGeminiKrw() : costPerImageKrw);
 const store = require("./store");
 
 function today() {
@@ -31,12 +34,13 @@ function status() {
     images: row.images,
     sends: row.sends,
     costPerImageKrw,
+    costGeminiKrw: costGeminiKrw(),
     blocked: row.spentKrw + costPerImageKrw > dailyCapKrw,
   };
 }
 
-/** 한 장을 더 만들어도 상한 안인가? */
-const canSpend = () => !status().blocked;
+/** 이 엔진으로 한 장을 더 만들어도 상한 안인가? */
+const canSpend = (engine) => status().spentKrw + costOf(engine) <= dailyCapKrw;
 
 function recordSend() {
   const l = store.readLedger();
@@ -44,10 +48,10 @@ function recordSend() {
   store.writeLedger(l);
 }
 
-function recordImage() {
+function recordImage(engine) {
   const l = store.readLedger();
   const row = dayRow(l, today());
-  row.spentKrw += costPerImageKrw;
+  row.spentKrw += costOf(engine);
   row.images += 1;
   store.writeLedger(l);
 }
@@ -60,4 +64,4 @@ function history(days = 14) {
     .map(([day, row]) => ({ day, ...row }));
 }
 
-module.exports = { status, canSpend, recordSend, recordImage, history, today };
+module.exports = { status, canSpend, recordSend, recordImage, history, today, costOf };
