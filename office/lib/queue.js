@@ -213,6 +213,7 @@ function summary() {
     working,
     lastTick,
     metaKey: meta.hasKey(),
+    metaCalls: meta.recentCalls(),
   };
 }
 

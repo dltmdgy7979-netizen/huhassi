@@ -107,6 +107,7 @@ async function main() {
     r = await fetch(`${BASE}/agent/jobs`, { method: "POST", headers: H, body: JSON.stringify({ prompt }) });
     assert.equal(r.status, 429);
     assert.equal(metaCalls, 2);
+    assert.ok(s.queue.metaCalls.some((c) => c.request.endsWith("/responses") && c.status === 200));
 
     // 7. 취소: 기다리는 자기 주문만 (상한에 닿아 주문이 안 들어가니 줄을 직접 확인)
     r = await fetch(`${BASE}/agent/jobs/${job.id}`, { method: "DELETE", headers: H });

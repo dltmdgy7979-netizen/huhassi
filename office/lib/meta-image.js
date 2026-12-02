@@ -50,6 +50,14 @@ function requestBody(prompt, refs = []) {
 
 const apiKey = () => (process.env.MODEL_API_KEY || "").trim();
 
+// 최근 Meta 호출 기록 (서버 메모리, 최근 10건). 키는 적지 않는다.
+// 대표님 화면과 클로드 '진행 보기'에서 그대로 보여 준다.
+const recent = [];
+function remember(method, path, status, body) {
+  recent.unshift({ at: new Date().toISOString(), request: `${method} ${BASE_URL}${path}`, status, body: String(body || "").slice(0, 600) });
+  recent.length = Math.min(recent.length, 10);
+}
+
 /** 한 번 보내서 PNG 한 장. 던지지 않고 이유를 돌려준다. 다시 하기는 줄(queue.js)이 맡는다. */
 async function generateImagePng(prompt, refs = []) {
   const started = Date.now();
@@ -63,6 +71,7 @@ async function generateImagePng(prompt, refs = []) {
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     const text = await res.text();
+    remember("POST", "/responses", res.status, res.ok ? "(그림 받음, 본문 생략)" : text);
     if (!res.ok) {
       console.error("[meta-image] 거절", res.status, text.slice(0, 300));
       return { ok: false, reason: `Meta 가 거절했어요 (HTTP ${res.status}).`, durationMs: Date.now() - started, sent: true };
@@ -74,6 +83,7 @@ async function generateImagePng(prompt, refs = []) {
     return { ok: false, reason: "답은 왔는데 그림이 없었어요.", durationMs: Date.now() - started, sent: true };
   } catch (error) {
     console.error("[meta-image] 호출 실패", error && error.name, error && error.message);
+    remember("POST", "/responses", null, `${error && error.name}: ${error && error.message}`);
     const timeout = error && error.name === "TimeoutError";
     return {
       ok: false,
@@ -93,16 +103,19 @@ async function imageServiceOpen() {
       headers: { authorization: `Bearer ${key}` },
       signal: AbortSignal.timeout(20_000),
     });
+    const raw = await res.text();
+    remember("GET", "/models", res.status, raw);
     if (!res.ok) return { open: true, note: `models HTTP ${res.status}` };
-    const body = await res.json();
+    const body = JSON.parse(raw);
     const list = Array.isArray(body.data) ? body.data : [];
     if (list.length === 0) return { open: false, note: "모델 목록이 비어 있음" };
     return list.some((m) => m && m.id === IMAGE_MODEL)
       ? { open: true, note: `모델 ${list.length}개` }
       : { open: false, note: `목록에 ${IMAGE_MODEL} 없음` };
-  } catch {
+  } catch (error) {
+    remember("GET", "/models", null, `${error && error.name}: ${error && error.message}`);
     return { open: true, note: "목록을 못 물어봤음" };
   }
 }
 
-module.exports = { generateImagePng, imageServiceOpen, IMAGE_MODEL, hasKey: () => !!apiKey() };
+module.exports = { generateImagePng, imageServiceOpen, IMAGE_MODEL, hasKey: () => !!apiKey(), recentCalls: () => recent.slice() };

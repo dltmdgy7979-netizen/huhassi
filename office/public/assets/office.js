@@ -32,6 +32,15 @@
         ? "오늘 상한에 닿아서 새 그림은 서울 0시 이후에 만들어요."
         : "그림 한 장에 약 " + b.costPerImageKrw + "원 · 오늘 " + b.images + "장 · 남은 돈 " + b.leftKrw.toLocaleString() + "원";
       var q = s.queue;
+      var log = $("meta-log");
+      log.textContent = "";
+      if (!q.metaCalls.length) log.appendChild(el("li", { class: "muted" }, "아직 없어요."));
+      q.metaCalls.forEach(function (c) {
+        var li = el("li");
+        li.appendChild(el("p", null, time(c.at) + " · " + c.request + " → " + (c.status == null ? "닿지 못함" : c.status)));
+        li.appendChild(el("pre", null, c.body));
+        log.appendChild(li);
+      });
       $("queue-note").textContent = (q.metaKey ? "" : "· Meta 키 없음 ") + "· 기다림 " + q.waiting + " · 만드는 중 " + q.running + " · 후보 " + q.candidate;
     });
   }
