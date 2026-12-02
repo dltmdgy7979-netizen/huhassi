@@ -108,7 +108,11 @@ async function main() {
     assert.equal(r.status, 429);
     assert.equal(metaCalls, 2);
 
-    // 7. 화면이 뜨는지
+    // 7. 취소: 기다리는 자기 주문만 (상한에 닿아 주문이 안 들어가니 줄을 직접 확인)
+    r = await fetch(`${BASE}/agent/jobs/${job.id}`, { method: "DELETE", headers: H });
+    assert.equal(r.status, 409);
+
+    // 8. 화면이 뜨는지
     r = await fetch(`${BASE}/`, { headers: { cookie } }); assert.equal(r.status, 200);
     r = await fetch(`${BASE}/assets/office.js`); assert.equal(r.status, 200);
     r = await fetch(`${BASE}/assets/..%2f..%2fserver.js`, { redirect: "manual" }); assert.equal(r.status, 404);

@@ -4,7 +4,7 @@
 // 서버가 다시 떠도 주문은 파일에 있으니 잃어버리지 않는다.
 //
 // 상태:  waiting(기다림) → running(만드는 중) → candidate(후보 나옴)
-//                                            ↘ failed(포기)
+//          ↘ canceled(취소)                  ↘ failed(포기)
 // ★ 결과는 '후보'다. 어디에도 저절로 붙지 않는다. 고르는 건 대표님.
 // ★ Meta 가 닫힌 시간대(모델 목록이 빔)에는 보내지 않고 10분 뒤 다시 본다.
 //   다만 목록과 실제가 어긋날 때가 있어서(북사이트 image-queue.ts 주석)
@@ -192,6 +192,16 @@ function start() {
   console.log("[queue] 그림 일꾼 시작 (20초마다)");
 }
 
+/** 기다리는 주문 취소. 만드는 중이거나 끝난 것은 못 바꾼다. */
+function cancelJob(job) {
+  if (!job || job.status !== "waiting") return false;
+  job.status = "canceled";
+  job.note = "취소했어요.";
+  job.finishedAt = new Date().toISOString();
+  store.saveJob(job);
+  return true;
+}
+
 function summary() {
   const all = store.listJobs();
   const count = (s) => all.filter((j) => j.status === s).length;
@@ -206,4 +216,4 @@ function summary() {
   };
 }
 
-module.exports = { createJob, start, summary, tick };
+module.exports = { createJob, cancelJob, start, summary, tick };

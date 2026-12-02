@@ -1,7 +1,7 @@
 // 그림 공장 화면 — 10초마다 장부와 줄을 다시 읽는다.
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  var STATUS = { waiting: "기다림", running: "만드는 중", candidate: "후보", failed: "멈춤" };
+  var STATUS = { waiting: "기다림", running: "만드는 중", candidate: "후보", failed: "멈춤", canceled: "취소" };
 
   function api(path, opts) {
     return fetch(path, Object.assign({ credentials: "same-origin" }, opts || {})).then(function (r) {
@@ -54,6 +54,14 @@
         p.appendChild(document.createTextNode(j.note || ""));
         li.appendChild(p);
         li.appendChild(el("p", { class: "muted" }, time(j.createdAt) + " · " + (j.by === "agent" ? "클로드" : "대표님") + " 주문 · 시도 " + j.attempts + "번" + (j.refs.length ? " · 얼굴 " + j.refs.join(", ") : "")));
+        if (j.status === "waiting") {
+          var cancel = el("button", { type: "button", class: "btn ghost small-btn" }, "취소");
+          cancel.addEventListener("click", function () {
+            cancel.disabled = true;
+            api("/api/jobs/" + j.id, { method: "DELETE" }).then(refresh).catch(function () { cancel.disabled = false; });
+          });
+          li.appendChild(cancel);
+        }
         ul.appendChild(li);
       });
     });

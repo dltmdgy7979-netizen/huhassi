@@ -11,7 +11,7 @@ const PHOTO_HEAD =
 const PHOTO_TAIL = [
   "Photographic rules:",
   "- Real-world photo look. Not a 3D render, not CGI, not a painting, not anime, not a cartoon, no plastic or airbrushed skin.",
-  "- People: realistic Korean faces with natural asymmetry and pores, natural hands with exactly five fingers, natural body proportions.",
+  "- If the scene above has people: realistic Korean faces with natural asymmetry and pores, natural hands with exactly five fingers, natural body proportions. If it says no people, show no people at all, not even in the background or reflections.",
   "- No text, letters, numbers, signage, logos, brand names or watermarks anywhere in the image. Boards, screens and papers are blank.",
   "- Keep the camera angle described above.",
 ].join("\n");

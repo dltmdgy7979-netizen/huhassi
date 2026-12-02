@@ -7,7 +7,7 @@
 // 문 세 개
 //   공개        GET /healthz, /login, /robots.txt, /assets/*
 //   대표님      로그인 쿠키 → 화면(/) 과 /api/*
-//   클로드      x-agent-secret → /agent/* (주문·진행 보기·결과 받기만)
+//   클로드      x-agent-secret → /agent/* (주문(+기다리는 자기 주문 취소)·진행 보기·결과 받기만)
 
 const http = require("node:http");
 const fs = require("node:fs");
@@ -160,6 +160,12 @@ async function handle(req, res) {
       const job = store.getJob(mm[1]);
       return job ? json(res, 200, { job: publicJob(job, base), budget: budget.status() }) : json(res, 404, { error: "그런 주문이 없어요." });
     }
+    // 주문의 일부: 클로드가 넣은 주문을, 아직 기다리는 동안에만 거둘 수 있다.
+    if (mm && m === "DELETE") {
+      const job = store.getJob(mm[1]);
+      if (!job || job.by !== "agent") return json(res, 404, { error: "그런 주문이 없어요." });
+      return queue.cancelJob(job) ? json(res, 200, { job: publicJob(job, base) }) : json(res, 409, { error: "기다리는 주문만 취소할 수 있어요." });
+    }
     mm = p.match(/^\/agent\/jobs\/([a-z0-9-]+)\/image$/);
     if (mm && m === "GET") {
       const file = store.candidatePath(store.getJob(mm[1]));
@@ -188,6 +194,11 @@ async function handle(req, res) {
     return file ? sendFile(res, file, "image/png") : send(res, 404, "없어요");
   }
   mm = p.match(/^\/api\/jobs\/([a-z0-9-]+)$/);
+  if (mm && m === "DELETE") {
+    const job = store.getJob(mm[1]);
+    if (!job) return json(res, 404, { error: "없어요" });
+    return queue.cancelJob(job) ? json(res, 200, { ok: true }) : json(res, 409, { error: "기다리는 주문만 취소할 수 있어요." });
+  }
   if (mm && m === "GET") {
     const job = store.getJob(mm[1]);
     return job ? json(res, 200, { job: { ...publicJob(job, base), prompt: job.prompt, finalPrompt: job.finalPrompt || null } }) : json(res, 404, { error: "없어요" });

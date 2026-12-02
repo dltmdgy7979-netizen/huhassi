@@ -20,12 +20,13 @@ Railway 서비스 **huhassi-office** 가 이 폴더만 배포한다 (Root Direct
 
 ## 클로드 전용 좁은 문
 
-머리글 `x-agent-secret: <AGENT_API_SECRET>` 로 들어온다. 할 수 있는 건 셋뿐이다.
+머리글 `x-agent-secret: <AGENT_API_SECRET>` 로 들어온다. 할 수 있는 건 셋뿐이다 (주문에는 기다리는 자기 주문 거두기가 포함).
 
 | 하는 일 | 요청 |
 |---|---|
 | 그림 주문 | `POST /agent/jobs` `{"title": "...", "prompt": "장면 설명(영어)", "refs": ["secretary"], "style": "photo"}` |
 | 진행 보기 | `GET /agent/jobs` (장부·줄 요약 포함), `GET /agent/jobs/<id>` |
+| 주문 취소 | `DELETE /agent/jobs/<id>` — 클로드가 넣은 주문이 아직 기다리는 중일 때만 |
 | 결과 받기 | `GET /agent/jobs/<id>/image` (PNG) |
 
 - `refs` 는 대표님이 화면에서 올려 둔 기준 얼굴 이름. 클로드 문으로는 올릴 수 없다.

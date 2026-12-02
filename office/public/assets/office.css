@@ -48,3 +48,4 @@ body.login { min-height: 100vh; display: grid; place-items: center; padding: 16p
 .login-box { width: 100%; max-width: 360px; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 28px 22px; }
 .login-box .btn { width: 100%; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+.small-btn { min-height: 36px; margin-top: .5rem; font-size: .85rem; }
