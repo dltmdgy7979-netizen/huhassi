@@ -42,6 +42,7 @@ Railway 서비스 **huhassi-office** 가 이 폴더만 배포한다 (Root Direct
 | 진행 보기 | `GET /agent/jobs` (장부·줄 요약 포함), `GET /agent/jobs/<id>` |
 | 주문 취소 | `DELETE /agent/jobs/<id>` — 클로드가 넣은 주문이 아직 기다리는 중일 때만 |
 | 결과 받기 | `GET /agent/jobs/<id>/image` (메타는 PNG, 나노바나나는 JPEG) |
+| 기준 얼굴 올리기 | `POST /agent/refs?name=staff-e01` (본문은 PNG/JPG 그대로) — 새 이름만. 있는 이름은 409, 목록·내려받기는 대표님만 |
 
 - `refs` 는 대표님이 화면에서 올려 둔 기준 얼굴 이름. 클로드 문으로는 올릴 수 없다.
 - `style` 기본 `photo` — 실사 기본 문구(`lib/photo-prompt.js`)를 앞뒤로 붙인다. `none` 이면 안 붙인다.

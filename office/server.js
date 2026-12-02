@@ -7,7 +7,7 @@
 // 문 세 개
 //   공개        GET /healthz, /login, /robots.txt, /assets/*
 //   대표님      로그인 쿠키 → 화면(/) 과 /api/*
-//   클로드      x-agent-secret → /agent/* (주문(+기다리는 자기 주문 취소)·진행 보기·결과 받기만)
+//   클로드      x-agent-secret → /agent/* (주문(+기다리는 자기 주문 취소)·진행 보기·결과 받기·새 기준 얼굴 올리기만)
 
 const http = require("node:http");
 const fs = require("node:fs");
@@ -155,7 +155,7 @@ async function handle(req, res) {
   }
   if (p === "/logout") return redirect(res, "/login", { "set-cookie": auth.clearSessionCookie() });
 
-  // --- 클로드 전용 좁은 문: 주문 / 진행 보기 / 결과 받기 ---
+  // --- 클로드 전용 좁은 문: 주문 / 진행 보기 / 결과 받기 / 새 기준 얼굴 올리기 ---
   if (p.startsWith("/agent/")) {
     if (!auth.isAgent(req)) return json(res, 401, { error: "문이 닫혀 있어요." });
     const base = "/agent";
@@ -173,6 +173,17 @@ async function handle(req, res) {
       const job = store.getJob(mm[1]);
       if (!job || job.by !== "agent") return json(res, 404, { error: "그런 주문이 없어요." });
       return queue.cancelJob(job) ? json(res, 200, { job: publicJob(job, base) }) : json(res, 409, { error: "기다리는 주문만 취소할 수 있어요." });
+    }
+    // 기준 얼굴 올리기: 대표님이 준 사진을 클로드가 대신 올린다. 새 이름만 받고,
+    // 이미 있는 기준 얼굴은 덮어쓰지 못한다. 목록 보기·내려받기는 여전히 대표님만.
+    if (p === "/agent/refs" && m === "POST") {
+      const name = String(url.searchParams.get("name") || "").trim();
+      if (store.listRefs().some((r) => r.name === name)) return json(res, 409, { error: "그 이름은 벌써 있어요. 다른 이름을 써 주세요." });
+      try {
+        return json(res, 201, { ref: store.saveRef(name, await readBody(req, MAX_IMAGE)) });
+      } catch (e) {
+        return json(res, e.status || 400, { error: e.status === 413 ? "사진이 너무 커요 (10MB까지)." : e.message });
+      }
     }
     mm = p.match(/^\/agent\/jobs\/([a-z0-9-]+)\/image$/);
     if (mm && m === "GET") {
