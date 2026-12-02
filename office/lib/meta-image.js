@@ -8,7 +8,9 @@
 //       "Unsupported tool type: 'image_generation'". 문서에 안 적혀 있다.
 //   (3) 시간대에 따라 GET /v1/models 목록이 비면서 통째로 안 되는 때가 있다.
 //       그때는 돈 쓰지 말고 줄에 세워 두고 나중에 다시 (queue.js).
-//   막혔을 때 의심할 것은 (1)(2) 이지, 키도 계정도 아니다.
+//       ★ 닫힌 시간대에는 enable_shell: true 를 넣어도 400 "Unsupported tool type"
+//       이 온다 (12-03 04:30 KST 확인). 그때 목록이 비어 있으면 (2)가 아니라 (3)이다.
+//   막혔을 때 의심할 것은 (1)(2)(3) 이지, 키도 계정도 아니다.
 
 // 시험(test/smoke.js)에서만 가짜 Meta 로 바꿀 수 있다. 실제 서버에서는 늘 api.meta.ai.
 const BASE_URL =
