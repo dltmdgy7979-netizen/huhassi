@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>AI 오피스 · 그림 공장</title>
+<link rel="stylesheet" href="/assets/office.css">
+</head>
+<body>
+  <header class="top">
+    <div>
+      <p class="eyebrow">후하씨 AI 오피스 · 1단계</p>
+      <h1>그림 공장</h1>
+    </div>
+    <a class="btn ghost" href="/logout">나가기</a>
+  </header>
+
+  <main class="wrap">
+    <section class="card" aria-labelledby="money-h">
+      <h2 id="money-h">경리 장부 <span class="muted small" id="money-day"></span></h2>
+      <p class="money"><strong id="money-spent">–</strong> / <span id="money-cap">–</span>원</p>
+      <div class="bar" role="progressbar" aria-labelledby="money-h" id="money-bar"><span></span></div>
+      <p class="muted small" id="money-note"></p>
+    </section>
+
+    <section class="card" aria-labelledby="order-h">
+      <h2 id="order-h">그림 주문</h2>
+      <form id="order">
+        <label for="o-title">이름</label>
+        <input id="o-title" maxlength="80" placeholder="예: 프런트 장면 1차">
+        <label for="o-prompt">장면 설명 (영어 권장)</label>
+        <textarea id="o-prompt" rows="7" required minlength="20" placeholder="Photorealistic interior photo of ..."></textarea>
+        <fieldset id="o-refs"><legend>기준 얼굴 붙이기</legend><p class="muted small">아직 없어요.</p></fieldset>
+        <label class="check"><input type="checkbox" id="o-raw"> 실사 기본 문구 붙이지 않기 (시험용)</label>
+        <p class="error" id="o-err" hidden></p>
+        <button class="btn primary" type="submit">줄에 세우기</button>
+      </form>
+    </section>
+
+    <section class="card" aria-labelledby="ref-h">
+      <h2 id="ref-h">기준 얼굴 사진</h2>
+      <p class="muted small">직원마다 한 장. 이 사진을 참고 그림으로 붙여 같은 사람으로 유지해요.</p>
+      <div class="refs" id="ref-list"></div>
+      <form id="ref-form">
+        <label for="r-name">이름 (영문 소문자)</label>
+        <input id="r-name" pattern="[a-z0-9_-]{1,40}" placeholder="예: secretary" required>
+        <label for="r-file">사진 (PNG·JPG, 10MB까지)</label>
+        <input id="r-file" type="file" accept="image/png,image/jpeg" required>
+        <p class="error" id="r-err" hidden></p>
+        <button class="btn" type="submit">올리기</button>
+      </form>
+    </section>
+
+    <section class="card wide" aria-labelledby="jobs-h">
+      <h2 id="jobs-h">주문 줄 <span class="muted small" id="queue-note"></span></h2>
+      <ul class="jobs" id="jobs"></ul>
+    </section>
+  </main>
+  <script src="/assets/office.js"></script>
+</body>
+</html>
