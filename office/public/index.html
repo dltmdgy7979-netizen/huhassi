@@ -31,6 +31,29 @@
         <input id="o-title" maxlength="80" placeholder="예: 프런트 장면 1차">
         <label for="o-prompt">장면 설명 (영어 권장)</label>
         <textarea id="o-prompt" rows="7" required minlength="20" placeholder="Photorealistic interior photo of ..."></textarea>
+        <div class="row2">
+          <div>
+            <label for="o-engine">그림 엔진</label>
+            <select id="o-engine">
+              <option value="meta">메타 (싸요 · 장당 약 15원)</option>
+              <option value="nano">나노바나나 (안정적 · 장당 약 60원)</option>
+              <option value="auto">자동 (메타, 막히면 나노바나나)</option>
+            </select>
+          </div>
+          <div>
+            <label for="o-aspect">비율</label>
+            <select id="o-aspect">
+              <option value="">설명대로 (따로 안 정함)</option>
+              <option value="16:9">16:9 가로 (사무실 장면)</option>
+              <option value="4:5">4:5 세로 (인물·게시물)</option>
+              <option value="9:16">9:16 세로 (숏폼)</option>
+              <option value="1:1">1:1 정사각</option>
+              <option value="3:4">3:4 세로</option>
+              <option value="4:3">4:3 가로</option>
+            </select>
+          </div>
+        </div>
+        <p class="muted small" id="o-engine-note">나노바나나는 실존 유명인 얼굴·위험해 보이는 장면은 거절해요. 거절되면 다시 하지 않고 바로 멈춰요.</p>
         <fieldset id="o-refs"><legend>기준 얼굴 붙이기</legend><p class="muted small">아직 없어요.</p></fieldset>
         <label class="check"><input type="checkbox" id="o-raw"> 실사 기본 문구 붙이지 않기 (시험용)</label>
         <p class="error" id="o-err" hidden></p>

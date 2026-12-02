@@ -1,7 +1,7 @@
 // 서버 저장소 — Railway 볼륨(/data) 위의 파일들.
 //
 //   jobs/<id>.json        그림 주문 한 건 (상태·횟수·오류·결과 파일 이름)
-//   candidates/<id>.png   만들어진 그림 = '후보'. 저절로 어디에 붙지 않는다.
+//   candidates/<id>.png|jpg  만들어진 그림 = '후보'. 메타는 PNG, 나노바나나는 JPEG. 저절로 어디에 붙지 않는다.
 //   refs/<이름>.<png|jpg> 기준 얼굴 사진 (참고 그림)
 //   ledger.json           날짜별 쓴 돈 (서울 기준 하루)
 //
@@ -64,11 +64,16 @@ const getJob = (id) => (ID_RE.test(String(id)) ? jobs.get(id) || null : null);
 const listJobs = () => [...jobs.values()].sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
 
 // ---------- 후보 그림 ----------
-function saveCandidate(id, png) {
-  const file = path.join(dirs.candidates, `${id}.png`);
-  writeAtomic(file, png);
-  return `${id}.png`;
+function saveCandidate(id, bytes, mime) {
+  // 받은 형식을 믿지 않고 실제 내용으로 확장자를 정한다.
+  const type = sniffType(bytes) || mime || "image/png";
+  const ext = type === "image/jpeg" ? "jpg" : "png";
+  const file = path.join(dirs.candidates, `${id}.${ext}`);
+  writeAtomic(file, bytes);
+  return `${id}.${ext}`;
 }
+/** 후보 파일의 형식 (보낼 때 content-type) */
+const candidateType = (file) => (String(file).endsWith(".jpg") ? "image/jpeg" : "image/png");
 function candidatePath(job) {
   if (!job || !job.result) return null;
   const file = path.join(dirs.candidates, path.basename(job.result));
@@ -132,7 +137,7 @@ const writeLedger = (l) => writeAtomic(ledgerFile, JSON.stringify(l, null, 2));
 
 module.exports = {
   saveJob, getJob, listJobs, newJobId,
-  saveCandidate, candidatePath,
+  saveCandidate, candidatePath, candidateType,
   saveRef, listRefs, loadRefs, refPath, REF_NAME_RE,
   readLedger, writeLedger,
 };
