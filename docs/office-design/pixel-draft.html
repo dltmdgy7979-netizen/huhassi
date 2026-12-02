@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 오피스 구성 시안</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 내 회사 문을 열고 들어가는 아침, 직원이 반갑게 맞아 줌
+   IDEA: 실제 회사 동선. 입구(안내 데스크·칠판·게시판) → 층 안내도 → 구역별 방 → 안쪽 대표실
+   PICTURE: 장면마다 한 장의 픽셀 그림, 칠판·화면·서류함에 진짜 글씨
+   COLOUR and TYPE: 나무 바닥, 크림 벽, 초록 칠판, 유리벽 하늘색, 신호등 3색, Jua + Gowun Dodum
+   LAYOUT: 16:9 틀 하나. 왼쪽 위 작은 표지판만 길 안내, 물건을 누르면 서류 창, 대화는 아래 상자 */
+:root{color-scheme:light dark;--bg:light-dark(#efe2cc,#15110e);--ink:#2b2018;--soft:#7a6656;--paper:#fffaf1;--paper2:#f3e6cf;--line:#e0cdb0;--hud:#1d2238;--hl:#fff7e0;--red:#e2574c;--g:#3fae5c;--y:#e7b52c;--r:#e2574c;--n:#9a8a7a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:light-dark(#2b2018,#f3e8d8);font:16px/1.5 "Gowun Dodum",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Jua,"Gowun Dodum",sans-serif;font-weight:400}
+.shell{max-width:1320px;margin:0 auto;padding:12px max(2vw,8px) 20px}
+.cap{display:flex;align-items:baseline;gap:10px;margin:0 4px 8px;flex-wrap:wrap}
+.cap h1{margin:0;font-size:clamp(24px,3vw,32px);line-height:1.1}.cap span{color:light-dark(#7a6656,#b9a690);font-size:14px}
+.pan{overflow-x:auto;border-radius:16px}
+.game{position:relative;min-width:760px;aspect-ratio:16/9;border:6px solid #1a1410;border-radius:16px;overflow:hidden;background:#1a1410;box-shadow:0 12px 34px #0005;container-type:inline-size;color:var(--ink)}
+.game canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;cursor:pointer}
+#ov{position:absolute;inset:0;pointer-events:none}
+.o{position:absolute;overflow:hidden}
+.screen{color:#bff5c9;font-size:1.45cqw;line-height:1.4;padding:.6cqw 1cqw}
+.screen h4{margin:0 0 .25em;font:400 1.55cqw Jua,sans-serif;color:#ffe9a8}
+.screen .row{display:flex;justify-content:space-between;gap:.6em}.screen b{font:400 1.45cqw Jua,sans-serif;color:#fff}
+.screen .bar{height:.5cqw;background:#ffffff22;border-radius:9px;margin:.1em 0 .3em}.screen .bar i{display:block;height:100%;background:var(--g);border-radius:9px}
+.wb{color:#2b2018;font-size:1.25cqw;line-height:1.4;padding:.7cqw .9cqw}
+.wb h4{margin:0 0 .25em;font:400 1.6cqw Jua,sans-serif;color:#2f5d46}
+.wb .ln{display:flex;align-items:center;gap:.4em;white-space:nowrap}.wb small{color:#6a5a4a;font-size:.9em;margin-left:auto}
+.chalk{color:#e8f5e9;font-size:1.45cqw;line-height:1.45;padding:.8cqw 1cqw}.chalk h4{margin:0 0 .2em;font:400 1.6cqw Jua,sans-serif;color:#ffe9a8}
+.cork{font-size:1.05cqw;line-height:1.3;color:#2b2018;display:grid;gap:.45cqw;padding:.8cqw .7cqw}
+.cork div{background:#fff3a8;padding:.3cqw .45cqw;transform:rotate(-1deg);box-shadow:0 1px 0 #0003;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cork div:nth-child(3){background:#ffd1dc;transform:rotate(1deg)}.cork div:nth-child(4){background:#c9f0ff}
+.cork h4{margin:0;font:400 1.3cqw Jua,sans-serif;color:#fff;text-shadow:0 1px 0 #0006}
+.sign{font:400 1.25cqw/1 Jua,sans-serif;color:#fff;display:grid;place-items:center;text-align:center}
+.sticker{font:400 1.4cqw/1 Jua,sans-serif;color:#fff;background:var(--red);border-radius:.7cqw;padding:.4cqw .7cqw;box-shadow:0 0 0 .25cqw #fff;overflow:visible;white-space:nowrap}
+.note{font:400 1.05cqw/1.25 "Gowun Dodum",sans-serif;background:#fff3a8;color:#2b2018;padding:.3cqw .5cqw;box-shadow:0 1px 0 #0003;transform:rotate(-2deg);overflow:visible;white-space:nowrap}
+.tag{position:absolute;transform:translate(-50%,-100%);white-space:nowrap;font-size:1.2cqw;line-height:1;background:#1a1410d9;color:#fff;padding:.35em .55em;border-radius:6px;display:flex;align-items:center;gap:.35em}
+.tag.on{background:var(--red)}
+.bub{position:absolute;transform:translate(-50%,-100%);background:#fff;color:#2b2018;border:2px solid #2b2018;border-radius:10px;padding:.35em .65em;font-size:1.3cqw;white-space:nowrap}
+.dot{width:.8em;height:.8em;border-radius:50%;display:inline-block;flex:none;box-shadow:0 0 0 2px #0003;vertical-align:-.05em}
+.dot.g{background:var(--g)}.dot.y{background:var(--y)}.dot.r{background:var(--r)}.dot.n{background:var(--n)}
+.room{position:absolute;display:flex;flex-direction:column;align-items:flex-start;gap:.35cqw;padding:.6cqw}
+.room b{font:400 1.7cqw/1 Jua,sans-serif;color:#fff;background:#1a1410cc;padding:.35cqw .6cqw;border-radius:.6cqw}
+.room .chips{display:flex;gap:.3cqw;flex-wrap:wrap}
+.room .chips span{font:400 1.2cqw/1 Jua,sans-serif;background:#fffaf1;color:#2b2018;padding:.3cqw .5cqw;border-radius:99px;box-shadow:0 1px 0 #0004;display:inline-flex;gap:.3em;align-items:center}
+.room .chips span.red{background:var(--red);color:#fff}
+.plaque{position:absolute;pointer-events:auto;z-index:4;display:flex;gap:6px;top:1cqw;left:1cqw}
+.plaque button{min-height:40px;padding:0 1.2cqw;border:3px solid #7a5232;border-radius:8px;background:#e8c06a;color:#2b2018;font:400 max(14px,1.4cqw) Jua,sans-serif;cursor:pointer;box-shadow:0 3px 0 #0004}
+.plaque button:hover,.plaque button:focus-visible{background:#ffd34d;outline:none}
+.plaque .here{background:#fffaf1;border-color:#e0cdb0;cursor:default}
+.pop{position:absolute;inset:0;background:#0008;display:none;place-items:center;padding:2cqw;z-index:6}.pop.on{display:grid}
+.paper{background:var(--paper);border-radius:12px;width:min(92cqw,980px);max-height:100%;overflow-y:auto;padding:16px 18px;box-shadow:0 6px 0 #0003,0 0 0 4px #e0cdb0}
+.paper .ph{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.paper h2{margin:0;font-size:26px;line-height:1.1}.paper .ph p{margin:0;color:var(--soft);font-size:14px;flex:1}
+.x{min-width:44px;min-height:44px;border:0;border-radius:10px;background:var(--paper2);font:400 18px Jua,sans-serif;cursor:pointer;color:var(--ink)}
+.card{background:#fff;border:2px solid var(--line);border-radius:12px;padding:12px 14px}.card h3{margin:0 0 6px;font-size:18px}
+.grid{display:grid;gap:10px}.g2{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}.g3{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+.desk{display:flex;flex-direction:column;gap:8px}.desk .top{display:flex;gap:10px;align-items:center}
+.mini{width:40px;height:57px;image-rendering:pixelated;background:var(--paper2);border-radius:8px;flex:none}
+.desk h3{margin:0;font-size:19px}.desk .role{font-size:13px;color:var(--soft);line-height:1.3}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.nums div{background:var(--paper2);border-radius:8px;padding:5px 8px}.nums small{display:block;font-size:12px;color:var(--soft)}.nums b{font:400 18px Jua,sans-serif}
+.tags{display:flex;flex-wrap:wrap;gap:4px}.tags span{font-size:12px;background:#efe3cd;border-radius:6px;padding:2px 7px}
+.last{font-size:14px;color:#4a3a2e;border-left:3px solid var(--line);padding-left:8px}
+.btns{display:flex;flex-wrap:wrap;gap:6px}
+.b{min-height:40px;padding:0 12px;border:2px solid var(--line);border-radius:9px;background:var(--paper);color:var(--ink);font:400 15px Jua,sans-serif;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.b.main{background:var(--red);border-color:var(--red);color:#fff}.b:hover,.b:focus-visible{border-color:var(--red);outline:none}
+.opt{border-style:dashed}
+.tasks{display:none;flex-direction:column;gap:4px}.tasks.on{display:flex}
+.doc{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start}
+.thumb{width:84px;height:105px;border-radius:8px;background:linear-gradient(160deg,#ffd9a8,#e2574c);display:grid;place-items:center;color:#fff;font:400 13px Jua,sans-serif;text-align:center;padding:6px}
+.doc h3{margin:0}.meta{font-size:13px;color:var(--soft)}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.list li{display:flex;gap:10px;align-items:center;background:#fff;border:2px solid var(--line);border-radius:10px;padding:8px 12px}
+.list time{font:400 15px Jua,sans-serif;color:var(--red);flex:none;width:3.2em}
+.list .who{font:400 14px Jua,sans-serif;flex:none;background:var(--paper2);border-radius:6px;padding:2px 8px}.list .tt{flex:1}
+.filter{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}.filter button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+label{display:block;font-size:14px;color:var(--soft);margin:8px 0 4px}
+input[type=text],input[type=number],select{width:100%;font:16px/1.4 "Gowun Dodum",sans-serif;color:var(--ink);background:#fff;border:2px solid var(--line);border-radius:9px;padding:8px 10px}
+input:focus,select:focus{outline:2px solid var(--red);outline-offset:1px}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.dlg{position:absolute;left:1cqw;right:1cqw;bottom:1cqw;height:19cqw;display:none;background:var(--hud);color:var(--hl);border:2px solid #fff3;box-shadow:0 0 0 3px #0008;border-radius:12px;padding:10px 12px;gap:12px;z-index:5;font-size:15px}
+.dlg.on{display:flex}
+.pf{display:flex;flex-direction:column;align-items:center;gap:4px;width:84px;flex:none;text-align:center}
+.pf .mini{width:56px;height:80px;background:#0003}.pf b{font:400 16px Jua,sans-serif}.pf small{font-size:12px;opacity:.8;line-height:1.2}
+.dbody{flex:1;display:flex;flex-direction:column;gap:6px;min-height:0}
+.log{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:5px;min-height:0}
+.msg{white-space:pre-wrap;line-height:1.45}.msg.u{align-self:flex-end;background:var(--red);color:#fff;padding:3px 10px;border-radius:10px 10px 2px 10px;max-width:80%}
+.msg.a::before{content:"▶ ";color:#ffd34d}
+.qchips{display:flex;flex-wrap:wrap;gap:5px}
+.qchips button,.dside button,.dside a{min-height:36px;padding:0 11px;border:2px solid #fff4;border-radius:99px;background:#fff1;color:inherit;font:inherit;font-size:14px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.qchips button:hover,.qchips button:focus-visible,.dside button:hover,.dside a:hover{border-color:#ffd34d;outline:none}
+.dside{display:flex;flex-direction:column;gap:5px}
+.dsay{display:flex;gap:6px}.dsay input{flex:1;background:#0004;color:#fff;border-color:#fff3}
+.go{min-height:40px;padding:0 14px;border:0;border-radius:8px;background:var(--red);color:#fff;font:400 15px Jua,sans-serif;cursor:pointer}
+.toast{position:absolute;left:50%;top:2cqw;transform:translateX(-50%);background:#1a1410;color:#fff;padding:9px 16px;border-radius:10px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9;white-space:nowrap}.toast.on{opacity:1}
+.keys{margin:12px 4px 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:4px 18px;font-size:14px;color:light-dark(#4a3a2e,#d8c8b0)}
+.keys b{font:400 15px Jua,sans-serif}
+
+.game canvas.mini,.buddy canvas{position:static;inset:auto}
+.mon{position:absolute;z-index:4;width:30cqw;background:#2b2b30;border-radius:10px;padding:.6cqw;box-shadow:0 6px 0 #0005,0 0 0 3px #1a1410;pointer-events:auto}
+.mon .scr{background:#eaf7ff;border-radius:6px;padding:.8cqw 1cqw;color:#1d2238;font-size:max(13px,1.15cqw);line-height:1.4;display:grid;gap:.5cqw}
+.mon .hd{display:flex;align-items:center;gap:.5em;font:400 max(15px,1.4cqw) Jua,sans-serif}.mon .hd .x2{margin-left:auto;border:0;background:#1d223822;border-radius:6px;min-width:32px;min-height:32px;cursor:pointer;font:inherit}
+.mon .now{background:#fff;border-radius:6px;padding:.3cqw .6cqw}
+.mon .n3{display:grid;grid-template-columns:repeat(3,1fr);gap:.4cqw}.mon .n3 div{background:#fff;border-radius:6px;padding:.25cqw .5cqw}.mon .n3 small{display:block;font-size:.8em;color:#556}.mon .n3 b{font:400 1.15em Jua,sans-serif}
+.mon .mb{display:flex;flex-wrap:wrap;gap:.35cqw}.mon .mb button,.mon .mb a{min-height:34px;padding:0 .8em;border:2px solid #1d223833;border-radius:8px;background:#fff;color:#1d2238;font:400 max(13px,1.1cqw) Jua,sans-serif;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.mon .mb .call{background:var(--red);color:#fff;border-color:var(--red)}
+.mon .tk{display:none;flex-direction:column;gap:.3cqw}.mon .tk.on{display:flex}.mon .tk button{min-height:32px;text-align:left;border:2px solid #1d223822;border-radius:6px;background:#fff;font:inherit;cursor:pointer;padding:0 .6em}
+.mon form{display:flex;gap:.3cqw}.mon input{flex:1;min-width:0;font:16px "Gowun Dodum",sans-serif;border:2px solid #1d223833;border-radius:6px;padding:.2em .5em}
+.mon .ok{background:#e4f6e8;border-radius:6px;padding:.3cqw .6cqw;color:#1f5a30}
+.mon .stand{height:1.2cqw;width:20%;margin:.3cqw auto 0;background:#4a4a52;border-radius:0 0 4px 4px}
+.buddy{position:absolute;left:1.2cqw;bottom:1.2cqw;z-index:3;display:flex;align-items:flex-end;gap:.6cqw;pointer-events:auto;cursor:pointer;animation:walkin .9s ease-out both;border:0;background:none;padding:0;text-align:left}
+.buddy canvas{width:4.6cqw;height:6.6cqw;image-rendering:pixelated;animation:bob .5s steps(2) 2}
+.buddy span{background:#fff;color:#2b2018;border:2px solid #2b2018;border-radius:10px 10px 10px 2px;padding:.4em .7em;font-size:max(13px,1.2cqw);max-width:34cqw;margin-bottom:3cqw;line-height:1.35}
+.buddy:focus-visible span{outline:3px solid #ffd34d}
+@keyframes walkin{from{transform:translateX(-30cqw)}to{transform:none}}@keyframes bob{50%{transform:translateY(-.4cqw)}}
+.ledger{color:#2b2018;font-size:1.25cqw;line-height:1.4;padding:.7cqw .9cqw}.ledger h4{margin:0 0 .2em;font:400 1.45cqw Jua,sans-serif;color:#7a4a2a}.ledger .bar{height:.6cqw;background:#e0cdb0;border-radius:9px;margin:.15em 0 .35em}.ledger .bar i{display:block;height:100%;background:var(--g);border-radius:9px}.ledger .row{display:flex;justify-content:space-between}
+.gian{background:#fff;border:2px solid #2b2018;padding:18px 20px;font-size:15px;color:#2b2018;max-width:720px;margin:0 auto}
+.gian h3{text-align:center;font:400 28px Jua,sans-serif;letter-spacing:.6em;margin:0 0 12px}
+.gian .top{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:start}
+.gian .meta td{padding:2px 8px 2px 0;font-size:14px}.gian .meta th{text-align:left;font-weight:400;color:#7a6656;padding-right:10px;font-size:14px;white-space:nowrap}
+.sign4{border-collapse:collapse}.sign4 th,.sign4 td{border:1.5px solid #2b2018;width:64px;text-align:center;font-weight:400}.sign4 th{font:400 14px Jua,sans-serif;background:#f3e6cf;padding:3px 0}.sign4 td{height:58px;position:relative}
+.stamp{display:inline-grid;place-items:center;width:46px;height:46px;border:3px solid #d23a2c;border-radius:50%;color:#d23a2c;font:400 14px Jua,sans-serif;transform:rotate(-12deg)}
+.stamp.new{animation:stampin .35s ease-out}@keyframes stampin{from{transform:scale(2.2) rotate(-12deg);opacity:0}to{transform:scale(1) rotate(-12deg);opacity:1}}
+.skip{color:#9a8a7a;font-size:13px}
+.gian .body{border-top:1.5px solid #2b2018;margin-top:14px;padding-top:10px;display:grid;gap:8px}
+.gian .body dt{font:400 14px Jua,sans-serif;color:#7a6656}.gian .body dd{margin:0 0 4px}
+.gian textarea{width:100%;font:15px "Gowun Dodum",sans-serif;border:1.5px dashed #b9a690;border-radius:6px;padding:6px 8px;min-height:52px}
+.pager{display:flex;justify-content:space-between;align-items:center;margin:10px auto 0;max-width:720px}
+@media(prefers-reduced-motion:reduce){.buddy,.buddy canvas,.stamp.new{animation:none}}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<div class="shell">
+ <div class="cap"><h1>AI 오피스</h1><span>프런트부터 들어가는 구성 시안 · 숫자와 대답은 예시 · PC 화면 기준 (좁은 화면은 옆으로 밀어서)</span></div>
+ <div class="pan"><div class="game" id="game">
+  <canvas id="cv" width="320" height="180" aria-label="사무실 장면. 물건이나 직원을 누르면 내용이 열려요"></canvas>
+  <div id="ov"></div>
+  <div class="plaque" id="plaque"></div>
+  <div class="dlg" id="dlg" aria-live="polite"></div>
+  <div class="pop" id="pop" role="dialog" aria-modal="true" aria-labelledby="pt"><div class="paper" id="paper"></div></div>
+  <div class="toast" id="toast"></div>
+ </div></div>
+ <div class="keys" id="keys"></div>
+</div>
+<script>
+{
+const W=320,H=180;
+const $=id=>document.getElementById(id),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const LBL={g:'정상',y:'확인 필요',r:'문제',n:'오늘 일 없음'};
+const TEAMS={front:'프런트',boss:'대표실',make:'제작 구역',site:'사이트팀 구역'};
+const STAFF=[
+ {id:'boss',name:'실장',team:'boss',role:'총괄 · 전체를 대략',light:'g',brain:'똑똑함',look:{hair:'#2a2a2a',shirt:'#3a4a6a',pants:'#2e3440',acc:'tie'},now:'오늘 보고서 정리 중',nums:[['보고','3건'],['나눈 일','4개'],['결재 대기','3건']],last:'09:00 아침 브리핑',tasks:['오늘 일 나눠 주기','주간 보고서 만들기'],
+  hi:'대표님, 상황판 보셨어요? 오늘 비용 1,240원(상한의 41%), 새 글 14개, 결재 3건, 확인할 것 3건이에요.',qa:[['오늘 전체 요약','어디?는 순조롭고, 알짜밈은 그림 2장이 실패했어요. SNS는 6시간째 소식이 없어요. 북사이트는 쉬는 날이에요.'],['오늘 뭐부터 할까?','1. 서류함의 밈 기안서 결재\n2. 온글 클라우드 확인\n3. 놀이책 공통 규칙표']]},
+ {id:'desk',name:'비서',team:'front',role:'할 일 · 오늘 상황 안내',light:'g',brain:'빠름',look:{hair:'#c0803a',shirt:'#f4c0d0',pants:'#5a4a6a',acc:'bun'},now:'오늘 할 일 정리 완료',nums:[['오늘 할 일','3개'],['결재','3건'],['확인','3건']],last:'09:05 오늘 할 일 칠판 정리',tasks:['오늘 할 일 다시 정리','내일 아침 알림 준비'],
+  hi:'어서 오세요 대표님! 오늘 할 일은 3개예요. 칠판에 적어 뒀어요. 돈 얘기는 옆에 경리한테 물어보세요!',qa:[['오늘 할 일','1. 대표실 서류함의 밈 기안서 결재\n2. 온글 클라우드 확인 (SNS 매니저)\n3. 놀이책 공통 규칙표 (편집장)'],['누구한테 물어봐?','돈은 옆의 경리, 그림은 제작 구역 디자이너, 사이트 글은 사이트팀이에요.']]},
+ {id:'acct',name:'경리',team:'front',role:'비용 · 상한 · 보관함',light:'g',brain:'빠름',look:{hair:'#5a3a2a',shirt:'#e8e0c8',pants:'#4a5578',acc:'glasses'},now:'오늘 비용 장부 정리 중',nums:[['오늘','1,240원'],['이번 달','$23.4'],['남은 오늘','1,760원']],last:'11:00 오늘 1,000원 넘음 알림',tasks:['이번 달 비용 정리','상한 바꾸기 (결재 올리기)'],
+  hi:'오늘 1,240원, 이번 달 $23.4 썼어요. 여유 있어요.',qa:[['오늘 비용 자세히','어디? AI 검색 560원 (800번)\n알짜밈 검수 520원\n메타 그림 160원 (11장)\n남은 오늘 한도: 1,760원'],['어디서 많이 써?','어디? AI 검색이 이번 달의 52%예요.']]},
+ {id:'art',name:'디자이너',team:'make',role:'메타 API 그림 · 공용',light:'y',brain:'보통',look:{hair:'#7a4fc0',shirt:'#ffffff',pants:'#3b6fb6',acc:'beret'},now:'그림 부탁 1건 기다리는 중',nums:[['오늘 그림','11장'],['실패','2장'],['부탁 대기','1건']],last:'06:42 그림 9장 완성, 2장 실패',tasks:['실패한 그림 다시 만들기','새 그림 만들기'],
+  hi:'오늘 11장 그렸고 2장이 실패했어요.',qa:[['왜 실패했어?','둘 다 사람 손 모양에서 검사에 걸렸어요.']]},
+ {id:'qc',name:'검수원',team:'make',role:'올리기 전 다른 눈으로 확인',light:'n',brain:'똑똑함',opt:true,look:{hair:'#444',shirt:'#d0d8e8',pants:'#34404e',acc:'glasses'},now:'(빈자리)',nums:[['오늘 검수','-'],['통과','-'],['반려','-']],last:'(선택 직원 · 아직 빈자리)',tasks:[],hi:'',qa:[]},
+ {id:'trip',name:'여행 가이드',team:'site',role:'어디? 담당',light:'g',brain:'보통',look:{hair:'#7a4a2a',shirt:'#e8b04a',pants:'#6b5a3a',acc:'hat'},now:'주말 축제 후보 살펴보는 중',nums:[['오늘 글','6개'],['축제','2건'],['AI 검색','800번']],last:'09:10 여행 코스 글 4개 게시',tasks:['이번 주말 축제 찾기','축제 모음 글 초안'],link:'https://claude.ai/chat/a080d4e2-a9c7-459f-a977-33cf668df424',
+  hi:'어디? 순조로워요. 글 6개, 축제 2건 등록됐어요.',qa:[['다음 할 일은?','이번 주말 축제 글이 아직 없어요.']]},
+ {id:'meme',name:'밈 기자',team:'site',role:'알짜밈 담당',light:'r',brain:'보통',look:{hair:'#f08aa8',shirt:'#7cc36b',pants:'#3c4a6b',acc:'headset'},now:'그림 실패 2건 때문에 긴급석',nums:[['오늘 글','8개'],['대기 초안','3개'],['그림 실패','2']],last:'13:05 밈 기안서를 대표님 서류함에 올림',tasks:['오늘 뜨는 밈 찾기','실패한 글 그림 다시 부탁','대기 초안 정리'],link:'',
+  hi:'그림 2장 실패해서 긴급석에 와 있었어요. 새 밈 기안서는 대표님 서류함에 올려 뒀어요!',qa:[['오늘 올릴 밈 있어?','"○○ 챌린지"가 오늘 많이 보여요. 기안서로 올려 뒀어요.']]},
+ {id:'book',name:'편집장',team:'site',role:'북사이트 · 놀이책',light:'n',brain:'보통',look:{hair:'#3b2a22',shirt:'#f2efe4',pants:'#4b3b5b',acc:'glasses'},now:'오늘 원고 없음 · 라운지',nums:[['오늘 원고','0'],['이번 주','2편'],['다음','규칙표']],last:'어제 22:40 놀이책 방향 문서 정리',tasks:['북사이트에 원고 초안 넣기'],link:'https://claude.ai/chat/fb4df049-8b66-4667-af42-225cf8ea2da3',
+  hi:'오늘은 새 원고가 없어서 라운지에 있었어요.',qa:[['놀이책 어디까지?','1·2화 검수 끝, 다음은 공통 규칙표예요.']]},
+ {id:'sns',name:'SNS 매니저',team:'site',role:'온글 클라우드 · 인스타',light:'y',brain:'보통',look:{hair:'#262626',shirt:'#9ad0c2',pants:'#53627a',acc:''},now:'온글 소식 6시간째 없음',nums:[['오늘 게시','0'],['마지막','어제 23시'],['끊김','6시간']],last:'13:20 온글 소식이 끊겼다고 알림',tasks:['게시 요청 (온글 창구 필요)'],link:'https://claude.ai/chat/1db31a6c-4f43-4e8b-be2b-8779a31a2fbb',
+  hi:'온글 쪽 소식이 6시간째 없어요. 노란불이에요.',qa:[['왜 끊겼을까?','온글 서버가 멈췄거나 챗GPT에서 오늘 작업을 안 돌렸어요.']]}
+];
+let APPROVE=[
+ {no:'AO-1203-001',date:'12.03 13:05',who:'meme',title:'"○○ 챌린지" 밈 소개 글 게시',body:'오늘 SNS에서 많이 보이는 챌린지 밈 소개 글이에요. 유래, 퍼진 과정, 활용 예시를 담았어요.',attach:'글 1,200자 · 그림 2장',st:{담당:true,검수:null,실장:true}},
+ {no:'AO-1203-002',date:'12.03 07:05',who:'trip',title:'이번 주말 축제 2건 등록 (보성·장흥)',body:'공식 누리집 2곳에서 날짜와 장소를 확인했어요. 어디? 축제 목록에 올릴게요.',attach:'출처 링크 2개',st:{담당:true,검수:null,실장:true}},
+ {no:'AO-1203-003',date:'12.03 11:02',who:'acct',title:'하루 비용 상한 3,000원 → 4,000원',body:'이번 주에 상한에 3번 닿을 뻔했어요. 어디? 검색이 늘어서예요.',attach:'이번 주 비용 표',st:{담당:true,검수:null,실장:false}}];
+const FEED=[['13:20','sns','온글 소식이 끊김 (확인 필요)'],['13:05','meme','밈 기안서를 서류함에 올림'],['11:00','acct','오늘 비용 1,000원 넘음'],['09:10','trip','여행 코스 글 4개 게시'],['09:05','desk','오늘 할 일 칠판 정리'],['07:05','trip','어디? 축제 2건 등록'],['06:42','art','그림 9장 완성, 2장 실패'],['06:30','meme','예약 작업이 글 5개 올림']];
+const ARCH=[['12.03','meme','글','다이소 꿀템 5'],['12.03','art','그림','킹받네 대표 그림'],['12.03','trip','글','담양 하루 코스'],['12.02','boss','보고서','11월 마지막 주 주간 보고'],['12.02','trip','글','겨울 빛축제 모음'],['12.01','art','그림','순천 1박2일 표지']];
+const TODO=[['대표실 서류함의 밈 기안서 결재','boss'],['온글 클라우드 확인','sns'],['놀이책 공통 규칙표','book']];
+const S=id=>STAFF.find(s=>s.id===id);
+const trouble=()=>STAFF.filter(s=>!s.opt&&(s.light==='r'||s.light==='y'));
+let scene='front',sel=null,logs={},auto={},cap=3000,visitor=null,monFor=null,page=0;
+
+/* ---------- 픽셀 ---------- */
+const BODY=['...hhhhhh...','..hhhhhhhh..','..hhsssshh..','..sseSSess..','..rssssssr..','...ssmmss...','....ssss....','..cccccccc..','.sccccccccs.','.sccccccccs.','..cccccccc..','..pppppppp..','..ppp..ppp..','..ppp..ppp..','..bbb..bbb..'];
+const ACC={glasses:[['#2a1d1a',[[3,3],[5,3],[6,3],[8,3]]]],hat:[['#c49a5a',[[3,-2],[4,-2],[5,-2],[6,-2],[7,-2],[8,-2]]],['#7a3b2b',[[3,-1],[4,-1],[5,-1],[6,-1],[7,-1],[8,-1]]],['#8f6a3a',[[1,0],[2,0],[3,0],[4,0],[5,0],[6,0],[7,0],[8,0],[9,0],[10,0]]]],
+ headset:[['#e2574c',[[1,2],[1,3],[10,2],[10,3],[3,-1],[4,-1],[5,-1],[6,-1],[7,-1],[8,-1],[2,0],[9,0]]]],tie:[['#e2574c',[[5,7],[6,7],[5,8],[6,8],[5,9],[6,9],[5,10]]]],
+ bun:[['#c0803a',[[5,-2],[6,-2],[4,-1],[5,-1],[6,-1],[7,-1]]]],beret:[['#e2574c',[[2,-1],[3,-1],[4,-1],[5,-1],[6,-1],[7,-1],[8,-1],[3,-2],[4,-2],[5,-2],[6,-2]]]]};
+function sprite(g,x,y,L,rows,k=1){const C={h:L.hair,s:'#f3cfa8',S:'#f3cfa8',e:'#2a1d1a',r:'#f3a29a',m:'#b5534a',c:L.shirt,p:L.pants,b:'#3a2a22'};
+ BODY.slice(0,rows||15).forEach((r,j)=>{for(let i=0;i<12;i++){const c=r[i];if(c!=='.'){g.fillStyle=C[c];g.fillRect(x+i*k,y+j*k,k,k)}}});
+ (ACC[L.acc]||[]).forEach(([col,pts])=>{g.fillStyle=col;pts.forEach(([i,j])=>{if(!rows||j<rows)g.fillRect(x+i*k,y+j*k,k,k)})})}
+function mini(s){const c=document.createElement('canvas');c.width=12;c.height=17;c.className='mini';sprite(c.getContext('2d'),0,2,s.look);return c}
+const cv=$('cv'),g=cv.getContext('2d'),R=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
+const ov=$('ov');
+const place=(e,x,y,w,h)=>{e.style.left=x/W*100+'%';e.style.top=y/H*100+'%';if(w!=null)e.style.width=w/W*100+'%';if(h!=null)e.style.height=h/H*100+'%';ov.append(e);return e};
+function wall(c1='#e9c9a3',c2='#e2bf97'){R(c1,0,0,W,72);for(let x=0;x<W;x+=10)R(c2,x,0,5,66);R('#6b4a32',0,66,W,6)}
+function floor(a='#b9875a',b='#ad7c50',y0=72){for(let y=y0;y<H;y+=18)for(let x=-36;x<W+36;x+=36)R(((x/36+(y-y0)/18)%2)?a:b,x+(((y-y0)/18)%2?18:0),y,36,18)}
+function desk2(x,y,w,on){R('#d9a066',x,y,w,6);R('#a8743f',x,y+6,w,20);R('#7a5232',x+4,y+26,4,6);R('#7a5232',x+w-8,y+26,4,6);R('#4a5260',x+w-28,y-18,22,18);R(on?'#7fe0ff':'#3b4250',x+w-26,y-16,18,12);R('#4a5260',x+w-19,y,4,2)}
+function window2(x,y,w,h){const hr=new Date().getHours(),night=hr<6||hr>=19;R('#5a3d2b',x,y,w,h);R(night?'#243a6b':'#8fd3ff',x+3,y+3,w-6,h-6);R(night?'#ffe9a8':'#ffe066',x+w-16,y+8,7,7);R('#5a3d2b',x+w/2-1,y+3,3,h-6)}
+function plant(x,y){R('#c0603a',x+2,y+16,16,14);R('#5bb35b',x,y+4,20,14);R('#3f8f4f',x+5,y,10,6)}
+function board(x,y,w,h){R('#7a5232',x,y,w,h);R('#f4f7f2',x+3,y+3,w-6,h-6)}
+const tag=(s,x,y)=>{const t=el('div','tag');t.append(el('i','dot '+s.light),s.name);if(sel===s.id||monFor===s.id)t.classList.add('on');place(t,x,y);return t};
+const wbLines=(box,list)=>list.forEach(s=>{const d=el('div','ln');d.append(el('i','dot '+s.light),s.name+(s.opt?' (빈자리)':''));if(!s.opt)d.append(el('small',null,s.nums[0][0]+' '+s.nums[0][1]));box.append(d)});
+
+/* 직원 위치 */
+const SEAT={boss:['boss',236,112],desk:['front',88,94],acct:['front',164,94],art:['make',128,102],trip:['site',94,104],meme:['site',152,104],book:['site',210,104],sns:['site',268,104]};
+const SOFA=[[52,92],[96,92]];
+function where(s){if(s.opt)return null;if(s.id===visitor&&scene==='boss')return{sc:'boss',x:166,y:84,stand:true};if(s.light==='r')return{sc:'lounge',x:224,y:112,sit:true};if(s.light==='n'){const i=STAFF.filter(z=>z.light==='n'&&!z.opt).indexOf(s);return{sc:'lounge',x:SOFA[i%2][0],y:SOFA[i%2][1],sofa:true}}const [sc,x,y]=SEAT[s.id];return{sc,x,y,sit:true}}
+const here=sc=>STAFF.filter(s=>{const w=where(s);return w&&w.sc===sc});
+const drawStaff=(sc,skip)=>here(sc).forEach(s=>{if(skip&&skip(s))return;const w=where(s);sprite(g,w.x,w.y,s.look,w.sit?12:15,2)});
+const tags=sc=>here(sc).forEach(s=>{const w=where(s);tag(s,w.x+12,w.y-2)});
+
+/* ---------- 장면 ---------- */
+const SCENES={
+ front:{name:'프런트',draw(){wall('#efe6d8','#e6dccb');floor('#d8d2c8','#cfc8bc');
+   R('#7a5232',6,10,66,48);R('#c8955a',9,13,60,42);
+   R('#2b2018',114,2,76,9);R('#5a5a62',116,12,72,60);R('#bfe6ff',120,16,31,56);R('#bfe6ff',153,16,31,56);R('#e8f6ff',124,20,6,40);R('#e8f6ff',157,20,6,40);R('#2b2b30',146,40,3,10);R('#2b2b30',155,40,3,10);R('#8f6a3a',126,72,52,6);
+   R('#7a5232',196,10,62,50);R('#fffaf1',199,13,56,44);
+   [0,1,2,3].forEach(i=>{const x=262+i*14;R('#8a6a4a',x,30,13,86);[38,58,78,98].forEach(y=>R('#6a4a3a',x+3,y,7,3))});
+   R('#7a5232',8,146,4,30);R('#7a5232',46,146,4,30);R('#7a5232',2,90,54,58);R('#2f5d46',5,93,48,52);
+   drawStaff('front');
+   R('#d9a066',58,118,180,8);R('#8a5a3a',58,126,180,34);R('#a8743f',62,130,172,4);
+   R('#4a5260',62,98,24,20);R('#7fe0ff',64,100,20,14);R('#4a5260',204,98,24,20);R('#7fe0ff',206,100,20,14);R('#fffaf1',140,112,14,6);R('#2b2018',142,113,10,2);R('#ffd34d',122,110,6,6);
+   plant(296,140)},
+  over(){place(el('div','o sign','AI 오피스'),114,2,76,9);
+   const ck=place(el('div','o cork'),9,13,60,42);ck.append(el('h4',null,'게시판 · 오늘 소식'));FEED.slice(0,2).forEach(([t,,x])=>ck.append(el('div',null,t+' '+x)));
+   const lg=place(el('div','o ledger'),199,13,56,44);lg.append(el('h4',null,'경리 장부 · 오늘'));const r1=el('div','row');r1.append(el('span',null,'비용'),el('b',null,'1,240원'));lg.append(r1);const bar=el('div','bar'),bi=el('i');bi.style.width=Math.min(100,1240/cap*100)+'%';bar.append(bi);lg.append(bar);const r2=el('div','row');r2.append(el('span',null,'남은 한도'),el('b',null,(cap-1240).toLocaleString()+'원'));lg.append(r2);
+   const ch=place(el('div','o chalk'),5,93,48,52);ch.style.fontSize='1.15cqw';ch.append(el('h4',null,'오늘 할 일'));TODO.forEach(([t],i)=>ch.append(el('div',null,(i+1)+'. '+t.replace('대표실 서류함의 ',''))));
+   const dr=place(el('div','o sign','사무실 안으로 →'),126,60,52,8);dr.style.background='#1a1410b3';
+   const cb=place(el('div','o sign','보관함 · '+ARCH.length),262,22,56,7);cb.style.color='#2b2018';tags('front')},
+  hot:[[116,12,188,78,()=>go('map')],[6,10,72,58,()=>news()],[2,90,56,176,()=>todoPaper()],[196,10,258,60,()=>openMon('acct')],[262,30,318,116,()=>archive()]]},
+ map:{name:'층 안내도',draw(){
+   const A=R;A('#3a2a20',0,0,W,H);A('#5a4030',4,4,312,172);
+   A('#c9a57a',8,8,304,164);for(let y=8;y<172;y+=6)A('#bf9a6e',8,y,304,1);for(let y=8;y<172;y+=12)for(let x=8+((y/12)%2?20:0);x<312;x+=40)A('#bf9a6e',x,y,1,6);
+   A('#e3d6be',8,66,304,9);A('#e3d6be',150,66,20,106);
+   A('#7a6a9a',8,8,88,56);for(let y=8;y<64;y+=8)for(let x=8+((y/8)%2?8:0);x<96;x+=16)A('#6e5e8e',x,y,8,8);
+   A('#bfe6ff',96,8,2,56);A('#bfe6ff',8,63,52,2);A('#bfe6ff',80,63,16,2);
+   A('#a8743f',22,32,52,10);A('#d9a066',22,30,52,3);A('#3a2a22',42,20,12,8);A('#c0603a',62,26,10,4);A('#fffaf1',63,24,8,3);
+   A('#2b2b30',104,9,40,4);A('#7fe0ff',108,10,32,2);A('#a8743f',106,44,30,8);A('#d9a066',106,42,30,3);
+   for(let x=174;x<214;x+=6){A('#ffd34d',x,9,3,2);A('#2b2018',x+3,9,3,2)}A('#4a3a30',174,11,40,50);A('#a8743f',182,34,24,8);A('#e2574c',200,30,4,4);
+   A('#c45a4a',220,14,58,46);A('#e8c06a',222,16,54,42);A('#c45a4a',224,18,50,38);A('#2f63a5',228,20,42,8);A('#3d7fd0',228,26,42,6);A('#4a4a52',262,40,10,16);
+   A('#5a4030',282,8,2,40);A('#5a4030',282,46,30,2);A('#9aa7b6',283,9,28,37);A('#7d8a99',290,44,12,4);
+   A('#5a4030',148,76,2,22);A('#5a4030',148,110,2,20);A('#5a4030',170,76,2,22);A('#5a4030',170,110,2,20);
+   const D=(x,y,w=24,on=true)=>{A('#a8743f',x,y+3,w,7);A('#d9a066',x,y,w,3);A('#4a5260',x+w-10,y-5,8,5);A(on?'#7fe0ff':'#3b4250',x+w-9,y-4,6,3);A('#3a2a22',x+w/2-3,y+11,6,4)};
+   D(40,100);D(90,100,24,false);A('#7a5232',128,82,2,16);A('#fffaf1',124,80,10,8);
+   ['trip','meme','book','sns'].forEach((id,i)=>D(180+i*33,100,26,where(S(id)).sc==='site'));
+   A('#5a4030',8,134,304,2);A('#d9a066',74,150,72,4);A('#8a5a3a',74,154,72,8);[0,1,2,3].forEach(i=>{A('#8a6a4a',250+i*14,140,12,22);A('#6a4a3a',253+i*14,146,6,2)});A('#2f5d46',14,142,22,22);A('#c8955a',192,142,30,14);
+   A('#3a2a20',150,172,20,4);A('#bfe6ff',152,172,16,4);
+   STAFF.forEach(s=>{const w=where(s);if(!w)return;let p;
+    if(w.sc==='site')p=[184+['trip','meme','book','sns'].indexOf(s.id)*33,84];
+    else if(w.sc==='lounge')p=w.sit?[188,16]:[236,12];
+    else if(w.sc==='front')p=s.id==='desk'?[88,138]:[118,138];
+    else if(w.sc==='boss')p=[112,26];else p=[44,84];sprite(g,p[0],p[1],s.look,15,1)})},
+  over(){const M=[['boss',10,10,'대표실 · 실장석',()=>['결재 '+APPROVE.length]],['lounge',176,44,'긴급석 · 라운지 · 관리실',()=>here('lounge')],['make',12,112,'제작 구역',()=>STAFF.filter(s=>s.team==='make')],['site',174,112,'사이트팀 구역',()=>STAFF.filter(s=>s.team==='site')],['front',190,138,'프런트 (비서 · 경리)',()=>[]]];
+   M.forEach(([k,x,y,n,f])=>{const r=place(el('div','room'),x,y);r.append(el('b',null,n));const c=el('div','chips');f().forEach(v=>{const sp=el('span');if(typeof v==='string'){sp.className='red';sp.textContent=v}else{sp.append(el('i','dot '+v.light),v.name)}c.append(sp)});if(c.childElementCount)r.append(c)})},
+  hot:[[8,8,148,64,()=>go('boss')],[172,8,312,64,()=>go('lounge')],[8,76,148,132,()=>go('make')],[172,76,312,132,()=>go('site')],[8,134,312,176,()=>go('front')]]},
+ boss:{name:'대표실 · 실장석',draw(){wall();floor();for(let y=72;y<H;y+=12)for(let x=0;x<198;x+=24)R(((x/24+(y-72)/12)%2)?'#6a5a8a':'#64548a',x,y,24,12);
+   window2(14,10,70,46);plant(166,100);
+   R('#3a2a22',80,82,32,30);R('#4a3a30',84,86,24,22);
+   R('#7a4a2a',26,118,140,8);R('#d9a066',26,112,140,8);R('#a8743f',26,120,140,30);R('#7a5232',30,150,6,10);R('#7a5232',156,150,6,10);
+   R('#4a5260',36,90,30,22);R('#7fe0ff',38,92,26,16);R('#2b2018',86,114,22,5);
+   R('#c0603a',118,104,34,10);R('#fffaf1',120,98,30,7);R('#fffaf1',122,94,28,5);R('#e2574c',144,92,4,4);
+   R('#2b2018',72,104,12,8);R('#e2574c',74,102,8,3);R('#ffd34d',80,106,2,2);
+   R('#bfe6ff',196,0,4,H);
+   R('#2b2b30',206,6,110,62);R('#123524',209,9,104,56);R('#4a4a52',256,68,8,4);
+   drawStaff('boss',s=>s.id===visitor);desk2(228,136,64,true);
+   if(visitor&&S(visitor)){sprite(g,166,84,S(visitor).look,15,2)}},
+  over(){const sc=place(el('div','o screen'),209,9,104,56);sc.append(el('h4',null,'실장 상황판 · 오늘'));
+   const row=(k,v)=>{const r=el('div','row');r.append(el('span',null,k),el('b',null,v));sc.append(r)};
+   row('오늘 비용','1,240원 / '+cap.toLocaleString());const bar=el('div','bar'),bi=el('i');bi.style.width=Math.min(100,1240/cap*100)+'%';bar.append(bi);sc.append(bar);
+   row('오늘 올라온 글','14개');row('결재 기다림',APPROVE.length+'건');row('확인 필요',trouble().length+'건');
+   const st=place(el('div','o sticker','결재 '+APPROVE.length),126,82);if(!APPROVE.length)st.style.background='#3fae5c';
+   const ip=place(el('div','o sticker','인터폰'),62,94);ip.style.background='#2b2018';ip.style.fontSize='1cqw';
+   place(el('div','o sign','대표'),86,114,22,5).style.fontSize='.9cqw';
+   const sg=place(el('div','o sign','대표실'),4,60,40,8);sg.style.background='#1a1410a6';tags('boss')},
+  hot:[[116,88,156,116,()=>approve()],[60,98,90,114,()=>intercom()],[206,6,316,68,()=>openMon('boss')],[26,112,166,160,()=>approve()]]},
+ make:{name:'제작 구역',draw(){wall('#eef1f4','#e3e8ee');floor('#cfd8e0','#b8c4ce');board(14,18,110,50);
+   R('#7a5232',196,72,3,60);R('#7a5232',186,128,24,3);R('#fffaf1',180,60,34,28);R('#e2574c',184,64,10,8);R('#3d7fd0',196,70,12,8);R('#ffd34d',186,76,8,6);
+   drawStaff('make');desk2(120,126,66,true);desk2(236,126,66,false);R('#3a2a22',258,104,22,22);R('#4a3a30',261,107,16,16)},
+  over(){const b=place(el('div','o wb'),17,21,104,44);b.append(el('h4',null,'제작팀 칠판'));wbLines(b,[S('art'),S('qc')]);const d=el('div','ln');d.append('그림 부탁 대기 1건');b.append(d);
+   place(el('div','o note','빈자리 · 검수원 채용 전'),240,92);tags('make')},
+  hot:[[14,18,124,68,()=>team('make')],[236,96,302,170,()=>team('make')]]},
+ site:{name:'사이트팀 구역',draw(){wall();floor();board(4,18,86,50);drawStaff('site');['trip','meme','book','sns'].forEach((id,i)=>desk2(88+i*58,128,54,where(S(id)).sc==='site'))},
+  over(){const b=place(el('div','o wb'),7,21,80,44);b.append(el('h4',null,'사이트팀 칠판'));wbLines(b,STAFF.filter(s=>s.team==='site'));
+   ['trip','meme','book','sns'].forEach((id,i)=>{const s=S(id),w=where(s);if(w.sc!=='site')place(el('div','o note',s.name+' · '+(s.light==='r'?'긴급석에 있어요':'라운지에 있어요')),90+i*58,96)});tags('site')},
+  hot:[[4,18,90,68,()=>team('site')],...['trip','meme','book','sns'].map((id,i)=>[88+i*58,96,142+i*58,160,()=>{const w=where(S(id));if(w.sc!=='site')go('lounge')}])]},
+ lounge:{name:'라운지 · 긴급석 · 관리실',draw(){wall();floor();window2(14,10,60,40);
+   R('#c45a4a',10,128,150,48);R('#e8c06a',13,131,144,42);R('#c45a4a',16,134,138,36);
+   R('#2f63a5',30,100,120,20);drawStaff('lounge');R('#3d7fd0',30,118,120,20);R('#2f63a5',26,104,6,34);R('#2f63a5',148,104,6,34);
+   R('#4a4a52',168,80,26,46);R('#2b2b30',172,86,18,12);R('#e2574c',186,104,3,3);R('#fffaf1',176,110,10,8);plant(130,40);
+   for(let x=198;x<270;x+=8){R('#2b2018',x,96,4,4);R('#ffd34d',x+4,96,4,4)}R('#3a2a22',198,100,72,80);R('#4a3a30',201,103,66,77);
+   const inR=here('lounge').filter(s=>where(s).sit);desk2(206,136,58,inR.length>0);R('#e2574c',248,104,8,10);R('#ff9a8a',249,105,3,3);
+   R('#5a3d2b',276,8,36,64);R('#7d8a99',279,11,30,61);R('#9aa7b6',283,22,22,16);R('#ffd34d',304,44,3,3)},
+  over(){place(el('div','o sign','관리실 · 설정'),279,12,30,8).style.background='#2b2018';
+   const e=place(el('div','o sign','긴급석'),202,88,40,7);e.style.background='#e2574c';const l=place(el('div','o sign','라운지'),16,94,40,7);l.style.background='#1a1410a6';tags('lounge')},
+  hot:[[276,8,312,72,()=>settings()],[168,80,194,126,()=>toast('커피 한 잔 ☕ 쉬는 직원들이 여기 모여요')]]}
+};
+const BUDDY={map:()=>'문제 있는 곳은 사이트팀이에요. 밈 기자가 긴급석에 가 있어요.',boss:()=>'결재 서류 '+APPROVE.length+'장 올려 뒀어요. 인터폰으로 직원을 부를 수 있어요.',make:()=>'디자이너가 그림 부탁 1건을 기다려요. 검수원 자리는 비어 있어요.',site:()=>'밈 기자는 긴급석에, 편집장은 라운지에 가 있어요.',lounge:()=>'긴급석의 밈 기자부터 봐 주세요. 관리실 문은 설정이에요.'};
+const ZTODO={map:TODO,boss:[['밈 기안서 결재','boss'],['상한 변경 기안서 확인','acct']],make:[['실패한 그림 다시 만들기','art']],site:[['온글 클라우드 확인','sns'],['주말 축제 글','trip']],lounge:[['밈 기자 그림 실패 처리','meme']]};
+
+/* ---------- 그리기 + 이동 ---------- */
+function render(walk){g.clearRect(0,0,W,H);SCENES[scene].draw();ov.replaceChildren();SCENES[scene].over();if(monFor)monitor(monFor);buddy(walk);plaque();keys()}
+function go(k,opt={}){scene=k;monFor=null;if(!opt.keepVisitor)visitor=null;$('dlg').classList.remove('on');sel=null;hide();render(true)}
+function plaque(){const p=$('plaque');p.replaceChildren();p.style.cssText=scene==='map'?'top:auto;left:auto;bottom:1cqw;right:1cqw':'';
+ if(scene!=='map'){const b=el('button',null,'← 층 안내도');b.type='button';b.onclick=()=>go('map');p.append(b)}
+ if(scene==='map'){const b=el('button',null,'프런트로');b.type='button';b.onclick=()=>go('front');p.append(b)}
+ const h=el('button','here',SCENES[scene].name);h.type='button';h.disabled=true;p.append(h)}
+function buddy(walk){const old=$('game').querySelector('.buddy');if(old)old.remove();if(scene==='front'||sel)return;
+ const b=el('button','buddy');b.type='button';b.setAttribute('aria-label','비서: 이 구역 할 일 보기');if(!walk)b.style.animation='none';
+ const c=document.createElement('canvas');c.width=12;c.height=17;sprite(c.getContext('2d'),0,2,S('desk').look);b.append(c,el('span',null,BUDDY[scene]()));b.onclick=()=>todoPaper(scene);$('game').append(b)}
+const KEYS={front:[['비서 · 경리','책상 위 모니터 창 (바로 지시 · 대표실 호출)'],['오늘 할 일 칠판','비서의 할 일 목록'],['경리 장부','경리 모니터 창'],['게시판','오늘 소식 전체'],['캐비닛','보관함'],['유리문','층 안내도로']],
+ map:[['구역을 누르면','그 구역 안으로'],['비서 (왼쪽 아래)','지금 챙길 일']],
+ boss:[['서류함 · 대표 책상','기안서 결재 (도장)'],['인터폰','직원 불러오기'],['상황판 · 실장','실장 모니터 창']],
+ make:[['직원','책상 옆 모니터 창'],['제작팀 칠판 · 빈 책상','직원 카드 · 검수원 채용'],['비서','이 구역 할 일']],
+ site:[['직원','책상 옆 모니터 창'],['사이트팀 칠판','4명 카드'],['빈 책상 쪽지','라운지·긴급석으로']],
+ lounge:[['소파 · 긴급석 직원','모니터 창'],['관리실 문','설정 · 직원 관리'],['비서','이 구역 할 일']]};
+function keys(){$('keys').replaceChildren(...KEYS[scene].map(([a,b])=>{const d=el('div');d.append(el('b',null,a),' → '+b);return d}))}
+cv.addEventListener('click',e=>{const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;
+ if(scene!=='map'){const hit=here(scene).find(s=>{const w=where(s);return x>=w.x-2&&x<=w.x+26&&y>=w.y-4&&y<=w.y+(w.sit?24:30)});
+  if(hit){if(scene==='boss'&&hit.id===visitor){call(hit.id);return}openMon(hit.id);return}}
+ const z=SCENES[scene].hot.find(([a,b,c,d])=>x>=a&&x<=c&&y>=b&&y<=d);if(z){z[4]();return}
+ if(monFor){monFor=null;render()}});
+
+/* ---------- 책상 옆 모니터 창 (작은 변화) ---------- */
+function openMon(id){monFor=monFor===id?null:id;sel=null;$('dlg').classList.remove('on');render()}
+function monitor(id){const s=S(id),w=where(s);if(!w||w.sc!==scene)return;
+ const m=el('div','mon');m.setAttribute('role','dialog');m.setAttribute('aria-label',s.name+' 모니터');const sc=el('div','scr');
+ const hd=el('div','hd');hd.append(el('i','dot '+s.light),s.name+' 모니터');const x=el('button','x2','×');x.type='button';x.setAttribute('aria-label','닫기');x.onclick=()=>{monFor=null;render()};hd.append(x);
+ const now=el('div','now');now.append(el('b',null,'지금 '),s.now);
+ const n3=el('div','n3');s.nums.forEach(([a,b])=>{const d=el('div');d.append(el('small',null,a),el('b',null,b));n3.append(d)});
+ const last=el('div',null,'최근 · '+s.last);last.style.fontSize='.9em';last.style.color='#445';
+ const mb=el('div','mb'),tk=el('div','tk'),res=el('div');
+ if(s.tasks.length){const t=el('button',null,'바로 지시 ▾');t.type='button';t.onclick=()=>tk.classList.toggle('on');mb.append(t);
+  s.tasks.forEach(z=>{const b=el('button',null,z);b.type='button';b.onclick=()=>{tk.classList.remove('on');done(z)};tk.append(b)})}
+ const f=el('form'),inp=el('input');inp.type='text';inp.placeholder='한 줄 지시';inp.setAttribute('aria-label','한 줄 지시');const sb=el('button',null,'보내기');f.onsubmit=e=>{e.preventDefault();const v=inp.value.trim();if(v){inp.value='';done(v)}};f.append(inp,sb);
+ function done(z){res.replaceChildren(el('div','ok','✔ "'+z+'" 지시했어요. 끝나면 대표님 서류함에 기안서로 올라와요. (시안)'))}
+ const cl=el('button','call',id==='boss'?'자세히 대화':'대표실로 호출');cl.type='button';cl.onclick=()=>{if(id==='boss'||scene==='boss'){call(id)}else{visitor=id;go('boss',{keepVisitor:true});call(id,null,'부르셨어요, 대표님? 자세히 말씀드릴게요.')}};mb.append(cl);
+ if(s.link){const a=el('a',null,'작업실');a.href=s.link;a.target='_blank';a.rel='noopener';mb.append(a)}
+ sc.append(hd,now,n3,last,mb,tk,f,res);m.append(sc,el('div','stand'));
+ const cx=(w.x+12)/W*100,top=w.y>90;m.style.left=Math.min(68,Math.max(1,cx-15))+'%';if(top)m.style.bottom=(100-(w.y-6)/H*100)+'%';else m.style.top=((w.y+30)/H*100)+'%';
+ $('ov').append(m);m.style.pointerEvents='auto';$('ov').style.pointerEvents='none'}
+
+/* ---------- 서류 창 ---------- */
+function paper(t,p,...kids){const b=$('paper'),h=el('div','ph'),h2=el('h2',null,t);h2.id='pt';const x=el('button','x','×');x.type='button';x.setAttribute('aria-label','닫기');x.onclick=hide;h.append(h2,el('p',null,p),x);b.replaceChildren(h,...kids);$('pop').classList.add('on');x.focus()}
+function hide(){$('pop').classList.remove('on')}
+$('pop').addEventListener('click',e=>{if(e.target.id==='pop')hide()});
+function approve(i){if(i!=null)page=i;if(!APPROVE.length){paper('대표 결재함','결재 기다리는 서류가 없어요.',el('div','card','오늘 서류는 모두 처리했어요 👏'));return}
+ page=Math.min(page,APPROVE.length-1);const a=APPROVE[page],s=S(a.who);
+ const d=el('div','gian');d.append(el('h3',null,'기안서'));
+ const top=el('div','top'),mt=el('table','meta'),tb=el('tbody');[['문서번호',a.no],['기안일',a.date],['기안자',s.name+' ('+TEAMS[s.team]+')']].forEach(([k,v])=>{const tr=el('tr');tr.append(el('th',null,k),el('td',null,v));tb.append(tr)});mt.append(tb);
+ const sg=el('table','sign4'),hr=el('tr'),br=el('tr');const cells={};['담당','검수','실장','대표'].forEach(k=>{hr.append(el('th',null,k));const td=el('td');cells[k]=td;
+  if(k==='담당')td.append(el('span','stamp',s.name.slice(0,2)));else if(k==='검수')td.append(el('span','skip','생략'));else if(k==='실장'){if(a.st.실장)td.append(el('span','stamp','실장'));else td.append(el('span','skip','대기'))}br.append(td)});sg.append(hr,br);top.append(mt,sg);d.append(top);
+ const body=el('dl','body');[['제목',a.title],['내용',a.body],['첨부',a.attach]].forEach(([k,v])=>body.append(el('dt',null,k),el('dd',null,v)));
+ body.append(el('dt',null,'대표 의견'));const op=el('textarea');op.placeholder='수정 요청이나 메모를 적어 주세요';op.setAttribute('aria-label','대표 의견');body.append(el('dd')),body.lastChild.append(op);d.append(body);
+ const bt=el('div','btns');bt.style.cssText='margin-top:12px;justify-content:center';
+ const ok=el('button','b main','결재 (도장 찍기)'),fix=el('button','b','수정 요청'),no=el('button','b','반려');[ok,fix,no].forEach(b=>b.type='button');
+ ok.onclick=()=>{cells['대표'].replaceChildren(el('span','stamp new','대표'));ok.disabled=fix.disabled=no.disabled=true;setTimeout(()=>{APPROVE.splice(page,1);toast('결재했어요. 완성판에서는 이때 실제로 올라가요');render();approve()},700)};
+ fix.onclick=()=>{const v=op.value.trim()||'다시 한번 다듬어 주세요';APPROVE.splice(page,1);toast(s.name+'에게 수정 요청을 보냈어요: '+v);render();approve()};
+ no.onclick=()=>{APPROVE.splice(page,1);toast('반려했어요');render();approve()};
+ bt.append(ok,fix,no);d.append(bt);
+ const pg=el('div','pager'),pv=el('button','b','← 앞 서류'),nx=el('button','b','다음 서류 →');pv.type=nx.type='button';pv.disabled=page===0;nx.disabled=page>=APPROVE.length-1;pv.onclick=()=>approve(page-1);nx.onclick=()=>approve(page+1);pg.append(pv,el('span',null,(page+1)+' / '+APPROVE.length+' 장'),nx);
+ paper('대표 결재함','도장을 찍어야 실제로 올라가요.',d,pg)}
+function intercom(){const ul=el('ul','list');STAFF.filter(s=>!s.opt&&s.id!=='boss').forEach(s=>{const li=el('li');li.style.cursor='pointer';li.append(mini(s));const t=el('span','tt');t.append(el('i','dot '+s.light),' '+s.name+' · '+s.now);li.append(t);const b=el('button','b main','부르기');b.type='button';b.onclick=()=>{hide();visitor=s.id;render();call(s.id,null,'부르셨어요, 대표님?')};li.append(b);ul.append(li)});paper('인터폰','부르면 대표실로 들어와서 자세히 보고해요.',ul)}
+function todoPaper(sc){const list=sc?ZTODO[sc]||TODO:TODO;const ul=el('ul','list');list.forEach(([t,id],i)=>{const li=el('li');li.append(el('time',null,(i+1)+'.'),el('span','tt',t));const b=el('button','b',id==='boss'?'결재함':S(id).name+' 보기');b.type='button';b.onclick=()=>{hide();if(id==='boss'){if(scene==='boss')approve();else{go('boss');approve()}}else{const w=where(S(id));if(w.sc!==scene)go(w.sc);openMon(id)}};li.append(b);ul.append(li)});
+ paper(sc?'비서 메모 · '+SCENES[sc].name:'오늘 할 일','비서가 정리했어요. 누르면 그 직원에게 가요.',ul)}
+function team(k){const D={make:'그림·검수처럼 여러 팀이 같이 쓰는 일을 해요.',site:'사이트 하나씩 맡아서 지켜보고 일해요.'};const gr=el('div','grid g3');STAFF.filter(s=>s.team===k).forEach(s=>gr.append(deskCard(s)));paper(TEAMS[k]+' 칠판',D[k],gr)}
+function deskCard(s){const c=el('div','card desk'+(s.opt?' opt':''));const t=el('div','top'),info=el('div');const h=el('h3');h.append(el('i','dot '+s.light),' '+s.name+(s.opt?' (선택 · 빈자리)':''));info.append(h,el('div','role',s.role+' · 머리: '+s.brain));t.append(mini(s),info);c.append(t);
+ const n=el('div','nums');s.nums.forEach(([a,b])=>{const d=el('div');d.append(el('small',null,a),el('b',null,b));n.append(d)});c.append(n,el('div','last',s.last));
+ const bt=el('div','btns');if(s.opt){const b=el('button','b main','채용하기');b.type='button';b.onclick=()=>toast('완성판에서는 여기서 바로 채용해요');bt.append(b)}else{const b=el('button','b main','모니터 보기');b.type='button';b.onclick=()=>{hide();const w=where(s);if(w.sc!==scene)go(w.sc);openMon(s.id)};bt.append(b)}c.append(bt);return c}
+function archive(){const f=el('div','filter'),ul=el('ul','list');let cur='전체';
+ const dr=()=>{ul.replaceChildren(...ARCH.filter(a=>cur==='전체'||a[2]===cur).map(([d,w,k,t])=>{const li=el('li');li.append(el('time',null,d),el('span','who',S(w).name),el('span','tt',t),el('span','who',k));return li}));[...f.children].forEach(b=>b.setAttribute('aria-pressed',b.textContent===cur))};
+ ['전체','글','그림','보고서'].forEach(k=>{const b=el('button','b',k);b.type='button';b.onclick=()=>{cur=k;dr()};f.append(b)});dr();paper('서류 캐비닛 (보관함)','직원들이 만든 글·그림·보고서가 날짜별로 쌓여요. 경리가 관리해요.',f,ul)}
+function news(){const ul=el('ul','list');FEED.forEach(([t,w,x])=>{const li=el('li');li.style.cursor='pointer';li.append(el('time',null,t),el('span','who',S(w).name),el('span','tt',x));li.onclick=()=>{hide();const ws=where(S(w));if(ws&&ws.sc!==scene)go(ws.sc);openMon(w)};ul.append(li)});paper('게시판 (오늘 소식)','누가 언제 뭘 했는지 남아요. 줄을 누르면 그 직원 모니터가 열려요.',ul)}
+function settings(){const gr=el('div','grid g2'),a=el('div','card');a.append(el('h3',null,'돈 · 안전'),el('label',null,'하루 비용 상한 (원)'));const i=el('input');i.type='number';i.value=cap;i.min=500;i.step=500;i.onchange=()=>{cap=Math.max(500,+i.value||3000);toast('상한을 '+cap.toLocaleString()+'원으로 바꿨어요 (시안)')};a.append(i);
+ a.append(el('label',null,'자동 게시 (끄면 대표 결재함을 거쳐요)'));STAFF.filter(s=>s.team==='site'||s.id==='art').forEach(s=>{const r=el('div','sw'),cb=el('input');cb.type='checkbox';cb.checked=!!auto[s.id];cb.setAttribute('aria-label',s.name+' 자동 게시');cb.onchange=()=>{auto[s.id]=cb.checked};r.append(el('span',null,s.name),cb);a.append(r)});
+ const b=el('div','card');b.append(el('h3',null,'직원 관리'));const ul=el('ul','list');STAFF.forEach(s=>{const li=el('li');li.append(mini(s),el('span','tt',s.name+(s.opt?' (빈자리)':'')+' · '+TEAMS[s.team]));const e=el('button','b','고치기');e.type='button';e.onclick=()=>edit(s);li.append(e);ul.append(li)});
+ const add=el('button','b main','+ 직원 추가');add.type='button';add.style.marginTop='8px';add.onclick=()=>toast('완성판에서는 구역을 고르면 그 구역에 책상이 하나 생겨요');b.append(ul,add);gr.append(b,a);paper('관리실 (설정)','직원 추가·수정, 하루 상한, 자동 게시를 여기서 바꿔요.',gr)}
+function edit(s){const c=el('div','card'),f=el('form');const fld=(l,v)=>{f.append(el('label',null,l));const i=el('input');i.type='text';i.value=v||'';f.append(i);return i};
+ const n=fld('이름',s.name),r=fld('맡은 일',s.role);fld('말투','부드럽고 다정한 가벼운 높임말');
+ f.append(el('label',null,'구역'));const t=el('select');Object.entries(TEAMS).forEach(([k,l])=>{const o=el('option',null,l);o.value=k;o.selected=k===s.team;t.append(o)});f.append(t);
+ f.append(el('label',null,'머리 (모델)'));const m=el('select');['빠름','보통','똑똑함'].forEach(o=>{const op=el('option',null,o);op.selected=o===s.brain;m.append(op)});f.append(m);
+ fld('바로 지시 목록',s.tasks.join(', '));fld('작업실 주소',s.link);
+ const bt=el('div','btns');bt.style.marginTop='12px';const sv=el('button','b main','저장'),bk=el('button','b','돌아가기');bk.type='button';bk.onclick=settings;bt.append(sv,bk);f.append(bt);
+ f.onsubmit=e=>{e.preventDefault();s.name=n.value.trim().slice(0,12)||s.name;s.role=r.value.trim().slice(0,24)||s.role;render();toast('저장했어요 (시안)');settings()};c.append(f);paper(s.name+' 고치기','시안에서는 이름과 맡은 일만 바뀌어요.',c)}
+
+/* ---------- 대화 상자 (대표실에서 자세히) ---------- */
+function call(id,q,say){sel=id;monFor=null;const s=S(id);if(!logs[id])logs[id]=[{r:'a',t:s.hi}];if(say)logs[id].push({r:'a',t:say});render();dlg();if(q)ask(q)}
+function dlg(){const d=$('dlg'),s=S(sel);d.classList.add('on');const bd=$('game').querySelector('.buddy');if(bd)bd.remove();
+ const pf=el('div','pf');pf.append(mini(s),el('b',null,s.name),el('small',null,s.role));const st=el('small');st.append(el('i','dot '+s.light),' '+LBL[s.light]);pf.append(st);
+ const body=el('div','dbody'),log=el('div','log');logs[sel].forEach(m=>log.append(el('div','msg '+m.r,m.t)));
+ const ch=el('div','qchips');s.qa.forEach(([q])=>{const b=el('button',null,q);b.type='button';b.onclick=()=>ask(q);ch.append(b)});s.tasks.forEach(t=>{const b=el('button',null,'지시: '+t);b.type='button';b.onclick=()=>{logs[sel].push({r:'u',t:t+' 해 줘'},{r:'a',t:'네! "'+t+'" 시작할게요. 끝나면 결재함에 기안서로 올릴게요.'});dlg()};ch.append(b)});
+ const f=el('form','dsay'),inp=el('input');inp.type='text';inp.placeholder=s.name+'에게 묻거나 지시하기';inp.setAttribute('aria-label','질문이나 지시');const g2=el('button','go','보내기');f.onsubmit=e=>{e.preventDefault();const q=inp.value.trim();if(q){inp.value='';ask(q)}};f.append(inp,g2);body.append(log,ch,f);
+ const side=el('div','dside');if(APPROVE.some(a=>a.who===sel)){const ab=el('button',null,'이 직원 결재 서류');ab.type='button';ab.onclick=()=>approve(APPROVE.findIndex(a=>a.who===sel));side.append(ab)}
+ if(s.link){const a=el('a',null,'작업실 가기');a.href=s.link;a.target='_blank';a.rel='noopener';side.append(a)}
+ const x=el('button',null,visitor===sel?'돌려보내기':'닫기');x.type='button';x.onclick=()=>{d.classList.remove('on');if(visitor===sel)visitor=null;sel=null;render()};side.append(x);
+ d.replaceChildren(pf,body,side);log.scrollTop=log.scrollHeight}
+function ask(q){const s=S(sel);logs[sel].push({r:'u',t:q});const h=s.qa.find(([k])=>k===q);logs[sel].push({r:'a',t:h?h[1]:'(시안이라 정해진 질문만 답해요. 완성되면 클로드가 실제 자료를 보고 답하고, 지시도 실제로 해요.)'});dlg()}
+addEventListener('keydown',e=>{if(e.key==='Escape'){if($('pop').classList.contains('on'))hide();else if(monFor){monFor=null;render()}else if(sel){$('dlg').classList.remove('on');if(visitor===sel)visitor=null;sel=null;render()}}});
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2600)}
+render(true);
+}
+
+</script>
+</body>
+</html>
