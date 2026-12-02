@@ -17,6 +17,7 @@ const store = require("./lib/store");
 const budget = require("./lib/budget");
 const queue = require("./lib/queue");
 const auth = require("./lib/auth");
+const gemini = require("./lib/gemini-image");
 
 const PUBLIC_DIR = path.join(__dirname, "public");
 const MAX_JSON = 64 * 1024;
@@ -86,6 +87,9 @@ function publicJob(job, base) {
     lastError: job.lastError,
     refs: job.refs,
     style: job.style,
+    engine: job.engine || "meta",
+    aspect: job.aspect || null,
+    usedEngine: job.usedEngine || (job.status === "candidate" ? "meta" : null),
     by: job.by,
     createdAt: job.createdAt,
     nextTryAt: job.status === "waiting" ? job.nextTryAt : null,
@@ -106,7 +110,11 @@ function validateOrder(body) {
   const known = new Set(store.listRefs().map((r) => r.name));
   const missing = refs.filter((r) => !known.has(r));
   if (missing.length) return `없는 기준 얼굴이에요: ${missing.join(", ")}`;
-  if (budget.status().blocked) return `오늘 상한(${config.dailyCapKrw.toLocaleString()}원)에 닿았어요. 내일 다시 주문해 주세요.`;
+  if (body.engine !== undefined && !queue.ENGINES.includes(body.engine)) return "engine 은 meta · nano · auto 중 하나예요.";
+  if (body.aspect !== undefined && body.aspect !== null && !gemini.ASPECTS.includes(body.aspect)) return `aspect 는 ${gemini.ASPECTS.join(" · ")} 중 하나예요.`;
+  if (body.engine === "nano" && !gemini.hasKey()) return "서버에 나노바나나 키(GEMINI_API_KEY)가 아직 없어요.";
+  const engineForCost = body.engine === "nano" ? "nano" : "meta";
+  if (!budget.canSpend(engineForCost)) return `오늘 상한(${config.dailyCapKrw.toLocaleString()}원)에 닿았어요. 내일 다시 주문해 주세요.`;
   const waiting = store.listJobs().filter((j) => j.status === "waiting" || j.status === "running").length;
   if (waiting >= MAX_WAITING) return `줄이 가득 찼어요 (${MAX_WAITING}건). 먼저 것이 끝나면 주문해 주세요.`;
   return null;
@@ -115,7 +123,7 @@ function validateOrder(body) {
 function order(res, body, by, base) {
   const problem = validateOrder(body);
   if (problem) return json(res, problem.includes("상한") ? 429 : 400, { error: problem });
-  const job = queue.createJob({ title: body.title, prompt: body.prompt.trim(), style: body.style, refs: body.refs, by });
+  const job = queue.createJob({ title: body.title, prompt: body.prompt.trim(), style: body.style, refs: body.refs, by, engine: body.engine, aspect: body.aspect });
   setImmediate(() => void queue.tick());
   return json(res, 202, { job: publicJob(job, base), budget: budget.status() });
 }
@@ -169,7 +177,7 @@ async function handle(req, res) {
     mm = p.match(/^\/agent\/jobs\/([a-z0-9-]+)\/image$/);
     if (mm && m === "GET") {
       const file = store.candidatePath(store.getJob(mm[1]));
-      return file ? sendFile(res, file, "image/png") : json(res, 404, { error: "아직 그림이 없어요." });
+      return file ? sendFile(res, file, store.candidateType(file)) : json(res, 404, { error: "아직 그림이 없어요." });
     }
     return json(res, 404, { error: "이 문으로는 그건 못 해요." });
   }
@@ -191,7 +199,7 @@ async function handle(req, res) {
   let mm = p.match(/^\/api\/jobs\/([a-z0-9-]+)\/image$/);
   if (mm && m === "GET") {
     const file = store.candidatePath(store.getJob(mm[1]));
-    return file ? sendFile(res, file, "image/png") : send(res, 404, "없어요");
+    return file ? sendFile(res, file, store.candidateType(file)) : send(res, 404, "없어요");
   }
   mm = p.match(/^\/api\/jobs\/([a-z0-9-]+)$/);
   if (mm && m === "DELETE") {
@@ -232,7 +240,7 @@ const server = http.createServer((req, res) => {
 server.requestTimeout = 120_000;
 server.listen(config.port, () => {
   console.log(`[office] ${config.port} 에서 열림 · 저장 위치 ${config.dataDir}`);
-  console.log(`[office] 로그인 ${process.env.OFFICE_PASSWORD ? "켜짐" : "비밀번호 없음 — 아무도 못 들어옴"} · 클로드 문 ${(process.env.AGENT_API_SECRET || "").trim().length >= 24 ? "열림" : "닫힘"}`);
+  console.log(`[office] 로그인 ${process.env.OFFICE_PASSWORD ? "켜짐" : "비밀번호 없음 — 아무도 못 들어옴"} · 클로드 문 ${(process.env.AGENT_API_SECRET || "").trim().length >= 24 ? "열림" : "닫힘"} · 나노바나나 키 ${gemini.hasKey() ? "있음" : "없음"}`);
   queue.start();
 });
 

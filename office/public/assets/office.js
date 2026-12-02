@@ -2,6 +2,7 @@
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var STATUS = { waiting: "기다림", running: "만드는 중", candidate: "후보", failed: "멈춤", canceled: "취소" };
+  var ENGINE = { meta: "메타", nano: "나노바나나", auto: "자동" };
 
   function api(path, opts) {
     return fetch(path, Object.assign({ credentials: "same-origin" }, opts || {})).then(function (r) {
@@ -30,9 +31,14 @@
       $("money-bar").classList.toggle("full", b.blocked);
       $("money-note").textContent = b.blocked
         ? "오늘 상한에 닿아서 새 그림은 서울 0시 이후에 만들어요."
-        : "그림 한 장에 약 " + b.costPerImageKrw + "원 · 오늘 " + b.images + "장 · 남은 돈 " + b.leftKrw.toLocaleString() + "원";
+        : "한 장에 메타 약 " + b.costPerImageKrw + "원 · 나노바나나 약 " + b.costPerImageNanoKrw + "원 · 오늘 " + b.images + "장"
+          + ((b.byEngine && (b.byEngine.meta || b.byEngine.nano)) ? " (메타 " + (b.byEngine.meta || 0) + " · 나노 " + (b.byEngine.nano || 0) + ")" : "")
+          + " · 남은 돈 " + b.leftKrw.toLocaleString() + "원";
       var q = s.queue;
-      $("queue-note").textContent = (q.metaKey ? "" : "· Meta 키 없음 ") + "· 기다림 " + q.waiting + " · 만드는 중 " + q.running + " · 후보 " + q.candidate;
+      $("queue-note").textContent = (q.metaKey ? "" : "· Meta 키 없음 ") + (q.geminiKey ? "" : "· 나노바나나 키 없음 ") + "· 기다림 " + q.waiting + " · 만드는 중 " + q.running + " · 후보 " + q.candidate;
+      var nanoOpt = $("o-engine").querySelector('option[value="nano"]');
+      nanoOpt.disabled = !q.geminiKey;
+      if (!q.geminiKey && $("o-engine").value === "nano") $("o-engine").value = "meta";
     });
   }
 
@@ -51,6 +57,9 @@
         li.appendChild(el("h3", null, j.title));
         var p = el("p");
         p.appendChild(el("span", { class: "tag " + j.status }, STATUS[j.status] || j.status));
+        var eng = j.usedEngine ? ENGINE[j.usedEngine] : ENGINE[j.engine || "meta"];
+        if (j.engine === "auto" && j.usedEngine) eng = "자동→" + ENGINE[j.usedEngine];
+        p.appendChild(el("span", { class: "tag eng" }, eng + (j.aspect ? " · " + j.aspect : "")));
         p.appendChild(document.createTextNode(j.note || ""));
         li.appendChild(p);
         li.appendChild(el("p", { class: "muted" }, time(j.createdAt) + " · " + (j.by === "agent" ? "클로드" : "대표님") + " 주문 · 시도 " + j.attempts + "번" + (j.refs.length ? " · 얼굴 " + j.refs.join(", ") : "")));
@@ -97,7 +106,7 @@
     api("/api/jobs", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ title: $("o-title").value, prompt: $("o-prompt").value, refs: refs, style: $("o-raw").checked ? "none" : "photo" }),
+      body: JSON.stringify({ title: $("o-title").value, prompt: $("o-prompt").value, refs: refs, style: $("o-raw").checked ? "none" : "photo", engine: $("o-engine").value, aspect: $("o-aspect").value || undefined }),
     }).then(function () { $("o-prompt").value = ""; $("o-title").value = ""; return refresh(); })
       .catch(function (err) { showErr("o-err", err.message); })
       .finally(function () { btn.disabled = false; });

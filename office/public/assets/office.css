@@ -16,8 +16,8 @@ h1 { font-size: 1.6rem; } h2 { font-size: 1.1rem; }
 @media (min-width: 860px) { .wrap { grid-template-columns: 1fr 1fr; } .wide { grid-column: 1 / -1; } }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; min-width: 0; }
 label { display: block; font-size: .9rem; font-weight: 600; margin: .8rem 0 .3rem; }
-input, textarea { width: 100%; font: inherit; color: inherit; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: .6rem .7rem; }
-input:focus, textarea:focus, .btn:focus-visible { outline: 2px solid var(--green); outline-offset: 1px; }
+input, textarea, select { width: 100%; font: inherit; color: inherit; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: .6rem .7rem; }
+input:focus, textarea:focus, select:focus, .btn:focus-visible { outline: 2px solid var(--green); outline-offset: 1px; }
 textarea { resize: vertical; font-size: .9rem; }
 fieldset { border: 1px dashed var(--line); border-radius: 10px; margin: .9rem 0 0; padding: .4rem .8rem .7rem; }
 legend { font-size: .9rem; font-weight: 600; padding: 0 .3rem; }
@@ -49,3 +49,5 @@ body.login { min-height: 100vh; display: grid; place-items: center; padding: 16p
 .login-box .btn { width: 100%; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 .small-btn { min-height: 36px; margin-top: .5rem; font-size: .85rem; }
+.row2 { display: grid; gap: 0 12px; } @media (min-width: 480px) { .row2 { grid-template-columns: 1fr 1fr; } }
+.tag.eng { background: #fff; border: 1px solid var(--line); font-weight: 600; }

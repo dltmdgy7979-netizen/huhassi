@@ -7,7 +7,11 @@
 //   맞춰 볼 때 쓴다.
 // ★ 하루는 서울 시각 기준 0시에 바뀐다.
 
-const { dailyCapKrw, costPerImageKrw, timeZone } = require("./config");
+const { dailyCapKrw, costPerImageKrw, costPerImageNanoKrw, timeZone } = require("./config");
+
+// 엔진별 한 장 값. 메타 15원, 나노바나나 60원 (config.js).
+const COST = { meta: costPerImageKrw, nano: costPerImageNanoKrw };
+const costOf = (engine) => COST[engine] || costPerImageKrw;
 const store = require("./store");
 
 function today() {
@@ -17,7 +21,9 @@ function today() {
 
 function dayRow(ledger, day) {
   if (!ledger.days[day]) ledger.days[day] = { spentKrw: 0, images: 0, sends: 0 };
-  return ledger.days[day];
+  const row = ledger.days[day];
+  if (!row.byEngine) row.byEngine = {};
+  return row;
 }
 
 function status() {
@@ -31,12 +37,19 @@ function status() {
     images: row.images,
     sends: row.sends,
     costPerImageKrw,
+    costPerImageNanoKrw,
+    byEngine: row.byEngine || {},
+    // 제일 싼 메타 한 장도 못 만들 때만 '막힘'. 나노바나나는 canSpend("nano") 로 따로 묻는다.
     blocked: row.spentKrw + costPerImageKrw > dailyCapKrw,
+    nanoBlocked: row.spentKrw + costPerImageNanoKrw > dailyCapKrw,
   };
 }
 
-/** 한 장을 더 만들어도 상한 안인가? */
-const canSpend = () => !status().blocked;
+/** 이 엔진으로 한 장을 더 만들어도 상한 안인가? */
+function canSpend(engine = "meta") {
+  const s = status();
+  return s.spentKrw + costOf(engine) <= s.capKrw;
+}
 
 function recordSend() {
   const l = store.readLedger();
@@ -44,11 +57,12 @@ function recordSend() {
   store.writeLedger(l);
 }
 
-function recordImage() {
+function recordImage(engine = "meta") {
   const l = store.readLedger();
   const row = dayRow(l, today());
-  row.spentKrw += costPerImageKrw;
+  row.spentKrw += costOf(engine);
   row.images += 1;
+  row.byEngine[engine] = (row.byEngine[engine] || 0) + 1;
   store.writeLedger(l);
 }
 
@@ -60,4 +74,4 @@ function history(days = 14) {
     .map(([day, row]) => ({ day, ...row }));
 }
 
-module.exports = { status, canSpend, recordSend, recordImage, history, today };
+module.exports = { status, canSpend, recordSend, recordImage, history, today, costOf };
