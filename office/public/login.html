@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>AI 오피스 · 들어가기</title>
+<link rel="stylesheet" href="/assets/office.css">
+</head>
+<body class="login">
+  <main class="login-box">
+    <p class="eyebrow">후하씨</p>
+    <h1>AI 오피스</h1>
+    <p class="muted">대표님만 들어올 수 있어요.</p>
+    <form method="post" action="/login">
+      <label for="pw">비밀번호</label>
+      <input id="pw" name="password" type="password" autocomplete="current-password" required autofocus>
+      <p class="error" id="err" hidden></p>
+      <button type="submit" class="btn primary">들어가기</button>
+    </form>
+  </main>
+  <script src="/assets/login.js"></script>
+</body>
+</html>

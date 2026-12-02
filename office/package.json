@@ -1,0 +1,12 @@
+{
+  "name": "huhassi-office",
+  "version": "0.1.0",
+  "private": true,
+  "description": "후하씨 AI 오피스 서버 — 로그인 잠금, 하루 비용 상한, 그림 공장(주문 줄), 클로드 전용 좁은 문",
+  "license": "UNLICENSED",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/smoke.js"
+  }
+}
