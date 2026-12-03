@@ -111,6 +111,12 @@ async function main() {
 
     // 5. 클로드 문으로는 다른 건 못 함
     r = await fetch(`${BASE}/agent/refs`, { headers: H }); assert.equal(r.status, 404);
+    // 새 기준 얼굴은 올릴 수 있지만, 있는 이름은 덮어쓰지 못한다
+    const HB = { "x-agent-secret": AGENT };
+    r = await fetch(`${BASE}/agent/refs?name=staff-test`, { method: "POST", headers: HB, body: PNG }); assert.equal(r.status, 201);
+    r = await fetch(`${BASE}/agent/refs?name=secretary`, { method: "POST", headers: HB, body: PNG }); assert.equal(r.status, 409);
+    r = await fetch(`${BASE}/agent/refs?name=Bad%20Name`, { method: "POST", headers: HB, body: PNG }); assert.equal(r.status, 400);
+    r = await fetch(`${BASE}/agent/refs?name=staff-x`, { method: "POST", body: PNG }); assert.equal(r.status, 401);
     r = await fetch(`${BASE}/api/status`, { headers: H }); assert.equal(r.status, 401);
     r = await fetch(`${BASE}/agent/jobs`, { method: "POST", headers: H, body: JSON.stringify({ prompt, refs: ["nobody"] }) });
     assert.equal(r.status, 400);
