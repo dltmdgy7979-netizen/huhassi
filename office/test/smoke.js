@@ -205,6 +205,17 @@ async function main() {
     r = await fetch(`${BASE}/assets/office.js`); assert.equal(r.status, 200);
     r = await fetch(`${BASE}/assets/..%2f..%2fserver.js`, { redirect: "manual" }); assert.equal(r.status, 404);
 
+    // 9. 오피스 화면: 잠겨 있고, 로그인하면 열리고, 폴더 밖은 못 나감
+    r = await fetch(`${BASE}/office/`, { redirect: "manual" }); assert.equal(r.status, 303);
+    r = await fetch(`${BASE}/office/img/MAIN_BIG_3.webp`, { redirect: "manual" }); assert.equal(r.status, 303);
+    r = await fetch(`${BASE}/office`, { headers: { cookie }, redirect: "manual" }); assert.equal(r.headers.get("location"), "/office/");
+    r = await fetch(`${BASE}/office/`, { headers: { cookie } }); assert.equal(r.status, 200);
+    assert.match(r.headers.get("content-type"), /text\/html/); assert.match(r.headers.get("content-security-policy"), /script-src 'self';/);
+    r = await fetch(`${BASE}/office/floor.js`, { headers: { cookie } }); assert.equal(r.status, 200);
+    r = await fetch(`${BASE}/office/img/staff/E01-Sa.webp`, { headers: { cookie } }); assert.equal(r.status, 200);
+    r = await fetch(`${BASE}/office/..%2f..%2fserver.js`, { headers: { cookie } }); assert.equal(r.status, 404);
+    r = await fetch(`${BASE}/office/..%2findex.html`, { headers: { cookie } }); assert.equal(r.status, 404);
+
     console.log("\n시험 통과 ✓  (Meta 가짜 호출 %d번 · 나노바나나 가짜 호출 %d번)", metaCalls, geminiCalls);
   } finally {
     srv.kill();

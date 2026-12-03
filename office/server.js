@@ -68,12 +68,35 @@ async function readJson(req) {
   }
 }
 
-function sendFile(res, file, type) {
+function sendFile(res, file, type, extra = {}) {
   fs.stat(file, (err, st) => {
     if (err || !st.isFile()) return send(res, 404, "없어요");
-    res.writeHead(200, { ...SEC_HEADERS, "content-type": type, "content-length": st.size, "cache-control": "private, max-age=300" });
+    res.writeHead(200, { ...SEC_HEADERS, "content-type": type, "content-length": st.size, "cache-control": "private, max-age=300", ...extra });
     fs.createReadStream(file).pipe(res);
   });
+}
+
+// 오피스 화면 파일. 화면이 그림 자리·자리 표시를 style="" 로 그려서 이 길에만 인라인 스타일을 연다.
+// 글꼴은 구글 글꼴. 스크립트는 여전히 우리 파일만.
+const FLOOR_DIR = path.join(PUBLIC_DIR, "floor");
+const FLOOR_TYPES = {
+  ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8",
+  ".webp": "image/webp", ".jpg": "image/jpeg", ".png": "image/png", ".svg": "image/svg+xml",
+};
+const FLOOR_CSP = {
+  "content-security-policy":
+    "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
+    "font-src https://fonts.gstatic.com; script-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+};
+function sendFloor(res, rel) {
+  let name;
+  try { name = decodeURIComponent(rel || "index.html"); } catch { return send(res, 404, "없어요"); }
+  if (name.endsWith("/") || name === "") name += "index.html";
+  const file = path.resolve(FLOOR_DIR, name);
+  if (!file.startsWith(FLOOR_DIR + path.sep)) return send(res, 404, "없어요");
+  const type = FLOOR_TYPES[path.extname(file).toLowerCase()];
+  if (!type) return send(res, 404, "없어요");
+  return sendFile(res, file, type, FLOOR_CSP);
 }
 
 // 바깥에 보여 줄 주문 모양 (파일 경로 같은 속 내용은 빼고)
@@ -200,6 +223,10 @@ async function handle(req, res) {
   }
 
   if (p === "/" && m === "GET") return sendFile(res, path.join(PUBLIC_DIR, "index.html"), "text/html; charset=utf-8");
+
+  // 오피스 화면 (한 층 오피스·대표실·회의실). 파일은 public/floor/ 에 있다.
+  if (p === "/office" && m === "GET") return redirect(res, "/office/");
+  if (p.startsWith("/office/") && m === "GET") return sendFloor(res, p.slice("/office/".length));
 
   const base = "/api";
   if (p === "/api/status" && m === "GET") {
