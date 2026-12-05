@@ -212,6 +212,9 @@ async function main() {
     r = await fetch(`${BASE}/office/`, { headers: { cookie } }); assert.equal(r.status, 200);
     assert.match(r.headers.get("content-type"), /text\/html/); assert.match(r.headers.get("content-security-policy"), /script-src 'self';/);
     r = await fetch(`${BASE}/office/floor.js`, { headers: { cookie } }); assert.equal(r.status, 200);
+    r = await fetch(`${BASE}/office/one.js`, { headers: { cookie } }); assert.equal(r.status, 200);
+    r = await fetch(`${BASE}/office/img/one/floor.webp`, { headers: { cookie } }); assert.equal(r.status, 200);
+    r = await fetch(`${BASE}/office/lobby.html`, { headers: { cookie } }); assert.equal(r.status, 200);
     r = await fetch(`${BASE}/office/img/staff/E01-Sa.webp`, { headers: { cookie } }); assert.equal(r.status, 200);
     r = await fetch(`${BASE}/office/..%2f..%2fserver.js`, { headers: { cookie } }); assert.equal(r.status, 404);
     r = await fetch(`${BASE}/office/..%2findex.html`, { headers: { cookie } }); assert.equal(r.status, 404);
